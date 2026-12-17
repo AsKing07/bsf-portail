@@ -1,0 +1,31 @@
+:host {
+  display: block;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 32px 24px;
+}
+h1 {
+  margin: 0 0 6px;
+  font: 600 28px/36px var(--police-titre); /* Titre/H1 */
+}
+.secondaire {
+  margin: 0 0 24px;
+  color: var(--couleur-texte-secondaire);
+}
+.carte {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 8px 24px;
+  margin: 0;
+  padding: 24px;
+  background: var(--couleur-fond-surface);
+  border: 1px solid var(--couleur-bordure-defaut);
+  border-radius: 12px;
+}
+dt {
+  font: 500 13px/20px var(--police-corps); /* Libellé/Champ */
+  color: var(--couleur-texte-secondaire);
+}
+dd {
+  margin: 0;
+}

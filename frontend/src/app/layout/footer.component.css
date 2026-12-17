@@ -1,0 +1,19 @@
+.pied {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  min-height: 44px;
+  padding: 0 24px;
+  background: var(--couleur-fond-entete-tableau);
+  border-top: 1px solid var(--couleur-bordure-defaut);
+  font-size: 12px;
+  line-height: 18px; /* Corps/Petit */
+  color: var(--couleur-texte-secondaire);
+}
+.liens {
+  display: flex;
+  gap: 20px;
+  margin-left: auto;
+  color: var(--couleur-texte-accent);
+}

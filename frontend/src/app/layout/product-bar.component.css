@@ -1,0 +1,34 @@
+.barre {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  height: 56px;
+  padding: 0 24px;
+  background: var(--couleur-fond-surface);
+  border-bottom: 1px solid var(--couleur-bordure-defaut);
+}
+.marque {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: auto;
+  font: 600 18px/26px var(--police-titre); /* Marque/Nom du produit */
+  color: var(--couleur-texte-principal);
+  text-decoration: none;
+}
+.utilisateur {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pastille {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 14px;
+  background: var(--couleur-fond-marque-doux);
+  color: var(--couleur-texte-accent);
+  font: 500 12px/16px var(--police-corps); /* Libellé/Badge */
+}

@@ -1,0 +1,18 @@
+.bandeau {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 24px;
+  background: var(--couleur-fond-marque-doux);
+}
+.petit {
+  font-size: 12px;
+  line-height: 18px; /* Corps/Petit */
+  color: var(--couleur-texte-secondaire);
+}
+strong {
+  font-weight: 600; /* Corps/Fort */
+  color: var(--couleur-texte-accent);
+}
