@@ -1,15 +1,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { OAuthService } from 'angular-oauth2-oidc';
 import { authConfig } from './auth.config';
-
-/** Utilisateur connecté, lu dans l'id_token — pour l'affichage seulement. */
-export interface CurrentUser {
-  id: string;
-  email: string;
-  firstName: string;
-  lastName: string;
-  roles: string[];
-}
+import { CurrentUser } from './current-user.model';
 
 /**
  * Connexion au Portail par bsf-auth. Les droits ne se décident jamais ici : le serveur les contrôle à

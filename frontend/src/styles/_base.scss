@@ -1,0 +1,35 @@
+// Règles de base appliquées à toute la page.
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--couleur-fond-page);
+  color: var(--couleur-texte-principal);
+  font: 400 14px/22px var(--police-corps);
+}
+
+/* Focus clavier visible partout (BSF-28, D-056) : anneau 2 px décalé de 2 px. */
+:focus-visible {
+  outline: 2px solid var(--couleur-bordure-focus);
+  outline-offset: 2px;
+}
+
+/* Texte réservé aux lecteurs d'écran */
+.visuellement-masque {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

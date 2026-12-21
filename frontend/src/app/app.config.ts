@@ -8,8 +8,8 @@ import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http'
 import { provideRouter } from '@angular/router';
 import { OAuthStorage, provideOAuthClient } from 'angular-oauth2-oidc';
 import { routes } from './app.routes';
-import { API_WITH_ACCESS_TOKEN } from './auth/auth.config';
-import { AuthService } from './auth/auth.service';
+import { API_WITH_ACCESS_TOKEN } from '@core/auth/auth.config';
+import { AuthService } from '@core/auth/auth.service';
 
 export const appConfig: ApplicationConfig = {
   providers: [

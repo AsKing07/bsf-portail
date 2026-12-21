@@ -1,0 +1,7 @@
+@if (user(); as u) {
+  <div class="bandeau">
+    <span class="petit">Vous êtes connecté en tant que :</span>
+    <strong>{{ u.firstName }} {{ u.lastName }} — {{ roles() }}</strong>
+    <span class="petit">(environnement de développement — données fictives)</span>
+  </div>
+}

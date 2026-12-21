@@ -2,7 +2,8 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { App } from './app';
-import { AuthService, CurrentUser } from './auth/auth.service';
+import { AuthService } from '@core/auth/auth.service';
+import { CurrentUser } from '@core/auth/current-user.model';
 
 describe('App (gabarit)', () => {
   const user = signal<CurrentUser | null>(null);

@@ -15,6 +15,37 @@ npm start                 # http://localhost:4200 → renvoie vers la page de co
 
 Comptes fictifs : ceux de `bsf-auth` (ex. `alice.martin@exemple.test`), avec le mot de passe de `BSF_DEV_PASSWORD`.
 
+## Architecture
+
+```text
+src/
+├── app/
+│   ├── app.ts · app.html · app.scss     coquille : barre produit, bandeau de rôle, contenu, pied de page
+│   ├── app.config.ts · app.routes.ts    configuration et routes (écrans chargés à la demande)
+│   ├── core/                            ce qui n'existe qu'une fois dans l'application
+│   │   ├── auth/                        connexion par bsf-auth : service, garde, configuration, rôles
+│   │   └── layout/                      gabarits du design system : product-bar/, role-banner/, footer/
+│   ├── features/                        un dossier par fonctionnalité métier
+│   │   ├── accueil/                     accueil-page.ts · .html · .scss · .spec.ts
+│   │   └── auth/callback/               retour de bsf-auth
+│   └── shared/                          composants, pipes et utilitaires réutilisables (créé au premier besoin)
+├── styles.scss                          point d'entrée des styles globaux
+└── styles/                              _polices · _jetons (variables du design system) · _base
+```
+
+| Dossier | Ce qui y va | Règle |
+|---|---|---|
+| `core/` | Services uniques (`providedIn: 'root'`), gardes, intercepteurs, gabarits de la coquille | N'importe jamais `features/` |
+| `features/<nom>/` | Les écrans d'une fonctionnalité (`<nom>-page`), ses composants, son service d'accès à l'API, ses modèles | N'importe pas une autre fonctionnalité : ce qui est partagé monte dans `shared/` ou `core/` |
+| `shared/` | Composants d'affichage, pipes, utilitaires sans état | Ne dépend ni de `core/` ni de `features/` |
+
+Conventions :
+- **Un composant = un dossier ou un groupe de fichiers** `nom.ts`, `nom.html`, `nom.scss`, `nom.spec.ts` ; pas de gabarit ni de style dans le `.ts`. `ng generate component` crée directement ce format (SCSS configuré dans `angular.json`).
+- **Nommage Angular 20+** : fichier `accueil-page.ts`, classe `AccueilPage`, sans suffixe `.component`.
+- **Imports par alias** : `@core/...`, `@features/...`, `@shared/...` (définis dans `tsconfig.json`), plutôt que `../../..`.
+- **Routes** : chaque écran est chargé à la demande (`loadComponent`). Une fonctionnalité qui grandit reçoit son fichier `features/<nom>/<nom>.routes.ts`, branché par `loadChildren`.
+- **Styles** : les couleurs, polices et ombres viennent des variables CSS de `styles/_jetons.scss` (`var(--couleur-...)`), jamais de valeurs en dur.
+
 ## Tests
 
 ```bash
