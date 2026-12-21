@@ -1,6 +1,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { OAuthService } from 'angular-oauth2-oidc';
-import { authConfig } from './auth.config';
+import { AppConfigService } from '@core/config/app-config.service';
+import { buildAuthConfig } from './auth.config';
 import { CurrentUser } from './current-user.model';
 
 /**
@@ -10,7 +11,12 @@ import { CurrentUser } from './current-user.model';
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly oauth = inject(OAuthService);
+  private readonly appConfig = inject(AppConfigService);
   private readonly claims = signal<Record<string, unknown> | null>(null);
+  private readonly unreachable = signal(false);
+
+  /** Vrai si la connexion est impossible : configuration invalide ou bsf-auth injoignable au démarrage. */
+  readonly unavailable = this.unreachable.asReadonly();
 
   readonly user = computed<CurrentUser | null>(() => {
     const c = this.claims();
@@ -26,13 +32,29 @@ export class AuthService {
     };
   });
 
-  /** Au démarrage : lit la découverte OIDC et, au retour de bsf-auth, échange le code contre les jetons. */
+  /**
+   * Au démarrage, après la lecture de la configuration : lit la découverte OIDC de bsf-auth puis, au retour
+   * de la page de connexion, échange le code contre les jetons.
+   */
   async init(): Promise<void> {
-    this.oauth.configure(authConfig);
+    const config = this.appConfig.config();
+    if (!config) {
+      this.unreachable.set(true);
+      return;
+    }
+    this.oauth.configure(buildAuthConfig(config.authIssuer));
     try {
-      await this.oauth.loadDiscoveryDocumentAndTryLogin();
+      await this.oauth.loadDiscoveryDocument();
+    } catch (error) {
+      // Mauvaise adresse, bsf-auth arrêté, ou origine du Portail refusée par son CORS.
+      console.error(`[auth] bsf-auth injoignable à ${config.authIssuer} :`, error);
+      this.unreachable.set(true);
+      return;
+    }
+    try {
+      await this.oauth.tryLogin();
     } catch {
-      // bsf-auth injoignable ou code invalide : on reste déconnecté, la garde relancera la connexion.
+      // Code invalide ou expiré : on reste déconnecté, la page /callback propose de réessayer.
     }
     this.refreshClaims();
     this.oauth.events.subscribe(() => this.refreshClaims());

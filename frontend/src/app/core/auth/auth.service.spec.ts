@@ -1,15 +1,21 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { OAuthService } from 'angular-oauth2-oidc';
 import { Subject } from 'rxjs';
-import { authConfig } from './auth.config';
+import { AppConfig } from '@core/config/app-config.model';
+import { AppConfigService } from '@core/config/app-config.service';
+import { buildAuthConfig } from './auth.config';
 import { AuthService } from './auth.service';
+
+const ISSUER = 'http://localhost:9000';
 
 function fakeOAuth(loggedIn: boolean, claims: Record<string, unknown> = {}, state = '') {
   return {
     events: new Subject<unknown>(),
     state,
     configure: vi.fn(),
-    loadDiscoveryDocumentAndTryLogin: vi.fn().mockResolvedValue(true),
+    loadDiscoveryDocument: vi.fn().mockResolvedValue({}),
+    tryLogin: vi.fn().mockResolvedValue(true),
     hasValidAccessToken: vi.fn(() => loggedIn),
     hasValidIdToken: vi.fn(() => loggedIn),
     getIdentityClaims: vi.fn(() => claims),
@@ -17,20 +23,32 @@ function fakeOAuth(loggedIn: boolean, claims: Record<string, unknown> = {}, stat
   };
 }
 
-function setup(oauth: ReturnType<typeof fakeOAuth>): AuthService {
-  TestBed.configureTestingModule({ providers: [{ provide: OAuthService, useValue: oauth }] });
+function setup(oauth: ReturnType<typeof fakeOAuth>, config: AppConfig | null = { authIssuer: ISSUER }): AuthService {
+  TestBed.configureTestingModule({
+    providers: [
+      { provide: OAuthService, useValue: oauth },
+      { provide: AppConfigService, useValue: { config: signal(config) } },
+    ],
+  });
   return TestBed.inject(AuthService);
 }
 
 describe('AuthService', () => {
-  it('se configure sur bsf-auth en flux « code » avec le client du Portail', async () => {
+  beforeEach(() => vi.spyOn(console, 'error').mockImplementation(() => undefined));
+
+  it('se configure sur le bsf-auth de config.json, en flux « code » avec le client du Portail', async () => {
     const oauth = fakeOAuth(false);
-    await setup(oauth).init();
-    expect(oauth.configure).toHaveBeenCalledWith(authConfig);
-    expect(authConfig.responseType).toBe('code');
-    expect(authConfig.clientId).toBe('portail-dev');
-    expect(authConfig.scope).toContain('openid');
-    expect(oauth.loadDiscoveryDocumentAndTryLogin).toHaveBeenCalled();
+    const service = setup(oauth, { authIssuer: 'https://auth.exemple.test' });
+    await service.init();
+    const config = oauth.configure.mock.calls[0][0];
+    expect(config).toEqual(buildAuthConfig('https://auth.exemple.test'));
+    expect(config.issuer).toBe('https://auth.exemple.test');
+    expect(config.responseType).toBe('code');
+    expect(config.clientId).toBe('portail-dev');
+    expect(config.scope).toContain('openid');
+    expect(oauth.loadDiscoveryDocument).toHaveBeenCalled();
+    expect(oauth.tryLogin).toHaveBeenCalled();
+    expect(service.unavailable()).toBe(false);
   });
 
   it("lit l'utilisateur dans l'id_token une fois connecté", async () => {
@@ -45,11 +63,30 @@ describe('AuthService', () => {
     });
   });
 
-  it("reste déconnecté si bsf-auth ne répond pas, sans planter l'application", async () => {
+  it('se déclare indisponible si bsf-auth ne répond pas, sans planter l’application', async () => {
     const oauth = fakeOAuth(false);
-    oauth.loadDiscoveryDocumentAndTryLogin.mockRejectedValue(new Error('injoignable'));
+    oauth.loadDiscoveryDocument.mockRejectedValue(new Error('injoignable'));
     const service = setup(oauth);
     await expect(service.init()).resolves.toBeUndefined();
+    expect(service.unavailable()).toBe(true);
+    expect(service.user()).toBeNull();
+  });
+
+  it('se déclare indisponible sans configuration valide, sans appeler bsf-auth', async () => {
+    const oauth = fakeOAuth(false);
+    const service = setup(oauth, null);
+    await service.init();
+    expect(service.unavailable()).toBe(true);
+    expect(oauth.configure).not.toHaveBeenCalled();
+    expect(oauth.loadDiscoveryDocument).not.toHaveBeenCalled();
+  });
+
+  it('reste simplement déconnecté si le code de retour est refusé', async () => {
+    const oauth = fakeOAuth(false);
+    oauth.tryLogin.mockRejectedValue(new Error('code invalide'));
+    const service = setup(oauth);
+    await service.init();
+    expect(service.unavailable()).toBe(false);
     expect(service.user()).toBeNull();
   });
 

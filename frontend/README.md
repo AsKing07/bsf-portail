@@ -13,6 +13,20 @@ npm ci
 npm start                 # http://localhost:4200 → renvoie vers la page de connexion de bsf-auth
 ```
 
+### Configuration : `public/config.json`
+
+L'adresse de `bsf-auth` n'est pas dans le code : le Portail la lit au démarrage dans `config.json` (servi depuis `public/`). **Un même build sert tous les environnements** : au déploiement, seul ce fichier change, sans recompiler.
+
+```json
+{ "authIssuer": "http://localhost:9000" }
+```
+
+| Clé | Rôle |
+|---|---|
+| `authIssuer` | Adresse de `bsf-auth`, exactement telle qu'il l'annonce (`issuer`), sans barre finale |
+
+Rien de secret ne va dans ce fichier : comme tout le front, il est lisible par n'importe quel navigateur. Si le fichier est absent ou invalide, ou si `bsf-auth` ne répond pas (arrêté, mauvaise adresse, port du Portail non autorisé par son CORS), le Portail affiche « Service de connexion indisponible » ; le détail est dans la console du navigateur.
+
 Comptes fictifs : ceux de `bsf-auth` (ex. `alice.martin@exemple.test`), avec le mot de passe de `BSF_DEV_PASSWORD`.
 
 ## Architecture
@@ -24,10 +38,11 @@ src/
 │   ├── app.config.ts · app.routes.ts    configuration et routes (écrans chargés à la demande)
 │   ├── core/                            ce qui n'existe qu'une fois dans l'application
 │   │   ├── auth/                        connexion par bsf-auth : service, garde, configuration, rôles
+│   │   ├── config/                      lecture de config.json au démarrage
 │   │   └── layout/                      gabarits du design system : product-bar/, role-banner/, footer/
 │   ├── features/                        un dossier par fonctionnalité métier
 │   │   ├── accueil/                     accueil-page.ts · .html · .scss · .spec.ts
-│   │   └── auth/callback/               retour de bsf-auth
+│   │   └── auth/                        callback/ (retour de bsf-auth), indisponible/ (bsf-auth injoignable)
 │   └── shared/                          composants, pipes et utilitaires réutilisables (créé au premier besoin)
 ├── styles.scss                          point d'entrée des styles globaux
 └── styles/                              _polices · _jetons (variables du design system) · _base

@@ -82,3 +82,13 @@ test('un compte désactivé ne reçoit aucun jeton', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Accès impossible' })).toBeVisible();
   await expect(page).toHaveURL(`${BSF_AUTH}/login?desactive`);
 });
+
+test('bsf-auth injoignable : le Portail le dit au lieu de rester bloqué', async ({ page }) => {
+  // Le Portail lit l'adresse de bsf-auth dans config.json : on lui en sert une où rien n'écoute.
+  await page.route('**/config.json', (route) => route.fulfill({ json: { authIssuer: 'http://localhost:9' } }));
+  await page.goto(PORTAIL);
+
+  await expect(page).toHaveURL(`${PORTAIL}/service-indisponible`);
+  await expect(page.getByRole('heading', { name: 'Service de connexion indisponible' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Réessayer' })).toBeVisible();
+});
