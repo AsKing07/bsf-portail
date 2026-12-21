@@ -1,0 +1,73 @@
+<!doctype html>
+<!--
+  Client témoin « passeport-dev » (port 4201), pour les tests de bout en bout seulement.
+  Il prouve la connexion unique : déjà connecté au Portail, on obtient ici un jeton sans repasser
+  par la page de connexion. Ce n'est PAS le Passeport digital, qui est développé par son équipe.
+  Flux OIDC « code » + PKCE écrit à la main, sans bibliothèque, pour rester lisible.
+-->
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>Client témoin — passeport-dev</title>
+</head>
+<body>
+  <h1>Client témoin (passeport-dev)</h1>
+  <button type="button" id="connexion">Se connecter avec bsf-auth</button>
+  <p id="etat" role="status"></p>
+  <pre id="claims"></pre>
+  <script type="module">
+    const ISSUER = 'http://localhost:9000';
+    const CLIENT_ID = 'passeport-dev';
+    const REDIRECT_URI = `${location.origin}/callback`;
+    const etat = document.getElementById('etat');
+
+    const base64url = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes)))
+      .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    const random = (n) => base64url(crypto.getRandomValues(new Uint8Array(n)));
+
+    async function connexion() {
+      const verifier = random(32);
+      const challenge = base64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
+      const state = random(16);
+      sessionStorage.setItem('pkce', JSON.stringify({ verifier, state }));
+      const url = new URL(`${ISSUER}/oauth2/authorize`);
+      url.search = new URLSearchParams({
+        response_type: 'code', client_id: CLIENT_ID, redirect_uri: REDIRECT_URI,
+        scope: 'openid profile email', state, code_challenge: challenge, code_challenge_method: 'S256',
+      });
+      location.assign(url); // navigation, jamais AJAX (contrat bsf-auth)
+    }
+
+    async function retour() {
+      const params = new URLSearchParams(location.search);
+      const saved = JSON.parse(sessionStorage.getItem('pkce') ?? '{}');
+      if (!params.get('code') || params.get('state') !== saved.state) {
+        etat.textContent = 'Retour invalide.';
+        return;
+      }
+      const response = await fetch(`${ISSUER}/oauth2/token`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({
+          grant_type: 'authorization_code', code: params.get('code'), redirect_uri: REDIRECT_URI,
+          client_id: CLIENT_ID, code_verifier: saved.verifier,
+        }),
+      });
+      if (!response.ok) {
+        etat.textContent = `Échange du code refusé (${response.status}).`;
+        return;
+      }
+      const tokens = await response.json();
+      const payload = JSON.parse(atob(tokens.access_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+      etat.textContent = 'Jeton reçu.';
+      document.getElementById('claims').textContent =
+        JSON.stringify({ sub: payload.sub, email: payload.email, roles: payload.roles, aud: payload.aud }, null, 2);
+    }
+
+    document.getElementById('connexion').addEventListener('click', connexion);
+    if (location.pathname === '/callback') {
+      retour();
+    }
+  </script>
+</body>
+</html>

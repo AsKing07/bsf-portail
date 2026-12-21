@@ -1,0 +1,12 @@
+<header class="barre">
+  <a class="marque" href="/">
+    <img src="/img/logo-symbole.svg" width="24" height="24" alt="" />
+    <span>Portail B-School Factory</span>
+  </a>
+  @if (user(); as u) {
+    <div class="utilisateur">
+      <span class="pastille" aria-hidden="true">{{ initials() }}</span>
+      <span>{{ u.firstName }} {{ u.lastName }}</span>
+    </div>
+  }
+</header>

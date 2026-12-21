@@ -1,0 +1,30 @@
+// Jetons du design system Figma (page « 00 — Design System ») : couleurs D-032, focus D-056.
+// Variables CSS : utilisables dans tout fichier .scss de composant, sans import.
+
+:root {
+  --couleur-fond-page: #f6f8f7;
+  --couleur-fond-surface: #ffffff;
+  --couleur-fond-accent: #008755;
+  --couleur-fond-accent-survol: #007348;
+  --couleur-fond-entete-tableau: #ecf0ee;
+  --couleur-fond-desactive: #dde4e1;
+  --couleur-texte-principal: #161d1a;
+  --couleur-texte-secondaire: #55645e;
+  --couleur-texte-accent: #007348;
+  --couleur-texte-inverse: #ffffff;
+  --couleur-texte-desactive: #71817a;
+  --couleur-bordure-champ: #71817a;
+  --couleur-bordure-forte: #71817a;
+  --couleur-bordure-defaut: #c4cec9;
+  --couleur-bordure-focus: #008755;
+  --couleur-erreur-fond: #fcebea;
+  --couleur-erreur-bordure: #e07a73;
+  --couleur-erreur-texte: #8c1d18;
+  --ombre-surelevee: 0 4px 12px 0 #161d1a24;
+  --police-titre: "Barlow", system-ui, sans-serif;
+  --police-corps: "Noto Sans", system-ui, sans-serif;
+}
+
+:root {
+  --couleur-fond-marque-doux: #e9f4ee;
+}

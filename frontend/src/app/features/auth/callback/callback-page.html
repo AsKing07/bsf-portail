@@ -1,0 +1,9 @@
+@if (failed()) {
+  <section class="etat" role="alert">
+    <h1>Connexion impossible</h1>
+    <p>La connexion n'a pas pu aboutir. Réessayez ; si le problème persiste, contactez un administrateur.</p>
+    <button type="button" class="bouton bouton--principal" (click)="retry()">Réessayer</button>
+  </section>
+} @else {
+  <p class="etat" role="status">Connexion en cours…</p>
+}

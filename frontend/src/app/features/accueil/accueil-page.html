@@ -1,0 +1,10 @@
+@if (user(); as u) {
+  <h1>Bonjour {{ u.firstName }}</h1>
+  <p class="secondaire">Vous êtes connecté au Portail B-School Factory.</p>
+  <dl class="carte">
+    <dt>Adresse e-mail</dt>
+    <dd>{{ u.email }}</dd>
+    <dt>{{ u.roles.length > 1 ? 'Rôles' : 'Rôle' }}</dt>
+    <dd>{{ roleLabels() }}</dd>
+  </dl>
+}

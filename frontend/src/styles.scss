@@ -1,0 +1,6 @@
+// Styles globaux du Portail : mêmes valeurs que la page de connexion de bsf-auth.
+// Le détail est dans src/styles/ ; les styles d'un écran restent dans le .scss de son composant.
+
+@use 'styles/polices';
+@use 'styles/jetons';
+@use 'styles/base';
