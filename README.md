@@ -17,6 +17,7 @@ Un *sujet* est une demande pas encore acceptée ; il devient un *projet* lorsqu'
 | `frontend/` | Application Angular |
 | `backend/` | API Spring Boot |
 | `docs/` | Documentation technique, décisions d'architecture (ADR) |
+| `compose.yaml`, `docker/` | Environnement local : PostgreSQL (BSF-52) |
 | `.github/` | Modèle de pull request |
 
 ## Stack
@@ -62,16 +63,43 @@ Le retour arrière automatique n'apporte rien à notre règle : une migration fu
 | `DB_MIGRATION_USER` / `DB_MIGRATION_PASSWORD` | **Migration** : propriétaire des tables, utilisé par Flyway seulement | Tous, sur le schéma |
 | `DB_USER` / `DB_PASSWORD` | **Applicatif** : celui du back-end | `SELECT`, `INSERT`, `UPDATE`. **Aucun `DELETE`**, aucune modification du schéma, lecture seule sur les formations, ajout seul dans l'historique |
 
-C'est la règle « on ne supprime jamais » (RG-12, RG-19) appliquée par la base elle-même : même un bug ou une injection SQL dans le back-end ne peut rien effacer. Le compte applicatif est créé **hors des migrations**, parce qu'il a un mot de passe : en local par l'environnement Docker (BSF-52), en hébergement par l'ADR-006.
+C'est la règle « on ne supprime jamais » (RG-12, RG-19) appliquée par la base elle-même : même un bug ou une injection SQL dans le back-end ne peut rien effacer. Le compte applicatif est créé **hors des migrations**, parce qu'il a un mot de passe : en local par l'[environnement Docker](#environnement-local) (BSF-52), en hébergement par l'ADR-006.
 
 ## Lancer le projet
 
+### Environnement local
+
+`compose.yaml` démarre PostgreSQL, dans les versions du projet. Seul prérequis : **Docker**.
+
+1. Copier `.env.example` en `.env` à la racine du dépôt (`cp .env.example .env`, ou `Copy-Item .env.example .env` sous PowerShell).
+2. Y renseigner `DB_PASSWORD` et `DB_MIGRATION_PASSWORD` : deux mots de passe au choix, **lettres et chiffres uniquement**.
+3. Démarrer :
+
+```bash
+docker compose up -d --wait     # rend la main quand la base est vraiment prête
+```
+
+| Service | Adresse sur le poste | Contenu |
+|---|---|---|
+| PostgreSQL 18.6 | `localhost:5434` | Base `bsf_portail`, avec ses deux comptes, sans aucune table : c'est Flyway qui les crée |
+
+Rien n'est joignable depuis le réseau : les ports sont publiés sur `127.0.0.1` seulement. Chaque dépôt a son propre environnement et son port (`bsf-auth` : 5433, `bsf-portail` : 5434), différents du 5432 habituel : ils tournent côte à côte, même avec un PostgreSQL déjà installé sur le poste.
+
+| Besoin | Commande |
+|---|---|
+| Voir l'état | `docker compose ps` |
+| Lire les journaux de la base | `docker compose logs db` |
+| Ouvrir une console SQL | `docker compose exec db psql -U postgres bsf_portail` |
+| Arrêter, **en gardant les données** | `docker compose down` |
+| ⚠️ Tout remettre à zéro, **données effacées** | `docker compose down -v`, puis `docker compose up -d --wait` |
+
+**À savoir** : la base et ses comptes ne sont créés qu'au **tout premier** démarrage. Changer ensuite un nom ou un mot de passe dans `.env` n'a aucun effet sur une base existante : il faut une remise à zéro. Même chose si ce premier démarrage a échoué.
+
+Les mails de développement sont captés par le collecteur de `bsf-auth`, seul service qui en enverra au MVP.
+
 ### Back-end
 
-Prérequis : JDK 25, et une base PostgreSQL 18 avec ses deux comptes (en attendant l'environnement Docker de BSF-52, à créer à la main).
-
-1. Copier `.env.example` en `.env` **à la racine du dépôt** et renseigner les cinq variables `DB_*`. Le fichier `.env` n'est jamais versionné.
-2. Lancer :
+Prérequis : JDK 25, et l'[environnement local](#environnement-local) démarré.
 
 ```bash
 cd backend
