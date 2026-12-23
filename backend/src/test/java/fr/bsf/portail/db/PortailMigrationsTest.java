@@ -75,7 +75,7 @@ class PortailMigrationsTest {
                  WHERE table_schema = 'public' AND table_name <> 'flyway_schema_history' ORDER BY table_name"""))
             .containsExactly("comment", "decision", "deliverable", "deliverable_version", "expected_skill",
                 "milestone", "program", "project", "risk", "subject", "subject_suggested_apprentice", "team_member");
-        assertThat(db.flyway().info().current().getVersion()).isEqualTo(MigrationVersion.fromVersion("4"));
+        assertThat(db.flyway().info().current().getVersion()).isEqualTo(MigrationVersion.fromVersion("5"));
     }
 
     @Test
@@ -86,7 +86,7 @@ class PortailMigrationsTest {
     @Test
     void uneBaseMigreeEnUneFoisEstIdentiqueAUneBaseMigreePasAPas() throws SQLException {
         try (TestPostgres.Database stepByStep = TestPostgres.newDatabase()) {
-            for (String version : List.of("1", "2", "3", "4")) {
+            for (String version : List.of("1", "2", "3", "4", "5")) {
                 stepByStep.flywayUpTo(version).migrate();
             }
             List<String> reference = SchemaFingerprint.of(db);
@@ -120,8 +120,9 @@ class PortailMigrationsTest {
         @ValueSource(strings = {"INVALIDE", "depose", "EN_COURS", ""})
         void unStatutDeSujetInconnuEstRefuse(String status) {
             assertRejected(CHECK_VIOLATION, () -> exec("""
-                    INSERT INTO subject (title, problem, value, expected_deliverable, owner_id, sponsor_id, status)
-                    VALUES ('Sujet fictif', 'Problème', 'Valeur', 'Livrable', ?, ?, ?)""",
+                    INSERT INTO subject (entity_code, title, problem, value, expected_deliverable, owner_id,
+                                         sponsor_id, status)
+                    VALUES ('DIGITAL', 'Sujet fictif', 'Problème', 'Valeur', 'Livrable', ?, ?, ?)""",
                 UUID.randomUUID(), UUID.randomUUID(), status));
         }
 
@@ -160,33 +161,36 @@ class PortailMigrationsTest {
         @Test
         void rg02UnSujetOrienteSansFormationEstRefuse() {
             assertRejected(CHECK_VIOLATION, () -> exec("""
-                    INSERT INTO subject (title, problem, value, expected_deliverable, owner_id, sponsor_id, status)
-                    VALUES ('Sujet', 'Problème', 'Valeur', 'Livrable', ?, ?, 'ORIENTE')""",
+                    INSERT INTO subject (entity_code, title, problem, value, expected_deliverable, owner_id,
+                                         sponsor_id, status)
+                    VALUES ('DIGITAL', 'Sujet', 'Problème', 'Valeur', 'Livrable', ?, ?, 'ORIENTE')""",
                 UUID.randomUUID(), UUID.randomUUID()));
         }
 
         @Test
         void rg02UneFormationPoseeHorsOrientationEstRefusee() {
             assertRejected(CHECK_VIOLATION, () -> exec("""
-                    INSERT INTO subject (title, problem, value, expected_deliverable, owner_id, sponsor_id, program_code)
-                    VALUES ('Sujet', 'Problème', 'Valeur', 'Livrable', ?, ?, 'M2I')""",
+                    INSERT INTO subject (entity_code, title, problem, value, expected_deliverable, owner_id,
+                                         sponsor_id, program_code)
+                    VALUES ('DIGITAL', 'Sujet', 'Problème', 'Valeur', 'Livrable', ?, ?, 'M2I')""",
                 UUID.randomUUID(), UUID.randomUUID()));
         }
 
         @Test
         void uneFormationInconnueEstRefusee() {
             assertRejected(FOREIGN_KEY_VIOLATION, () -> exec("""
-                    INSERT INTO subject (title, problem, value, expected_deliverable, owner_id, sponsor_id,
+                    INSERT INTO subject (entity_code, title, problem, value, expected_deliverable, owner_id, sponsor_id,
                                          status, program_code)
-                    VALUES ('Sujet', 'Problème', 'Valeur', 'Livrable', ?, ?, 'ORIENTE', 'MBA')""",
+                    VALUES ('DIGITAL', 'Sujet', 'Problème', 'Valeur', 'Livrable', ?, ?, 'ORIENTE', 'MBA')""",
                 UUID.randomUUID(), UUID.randomUUID()));
         }
 
         @Test
         void unChampObligatoireNeSeRemplitPasDEspaces() {
             assertRejected(CHECK_VIOLATION, () -> exec("""
-                    INSERT INTO subject (title, problem, value, expected_deliverable, owner_id, sponsor_id)
-                    VALUES ('   ', 'Problème', 'Valeur', 'Livrable', ?, ?)""", UUID.randomUUID(), UUID.randomUUID()));
+                    INSERT INTO subject (entity_code, title, problem, value, expected_deliverable, owner_id, sponsor_id)
+                    VALUES ('DIGITAL', '   ', 'Problème', 'Valeur', 'Livrable', ?, ?)""",
+                UUID.randomUUID(), UUID.randomUUID()));
         }
 
         @ParameterizedTest
@@ -194,19 +198,36 @@ class PortailMigrationsTest {
             "HTTPS://exemple.test/cdc"})
         void rg24LeLienDuCahierDesChargesNAccepteQueHttps(String url) {
             assertRejected(CHECK_VIOLATION, () -> exec("""
-                    INSERT INTO subject (title, problem, value, expected_deliverable, owner_id, sponsor_id,
+                    INSERT INTO subject (entity_code, title, problem, value, expected_deliverable, owner_id, sponsor_id,
                                          specification_url)
-                    VALUES ('Sujet', 'Problème', 'Valeur', 'Livrable', ?, ?, ?)""",
+                    VALUES ('DIGITAL', 'Sujet', 'Problème', 'Valeur', 'Livrable', ?, ?, ?)""",
                 UUID.randomUUID(), UUID.randomUUID(), url));
         }
 
         @Test
         void rg24LeLienDuCahierDesChargesEstFacultatifEtAccepteHttps() {
             assertThatCode(() -> exec("""
-                    INSERT INTO subject (title, problem, value, expected_deliverable, owner_id, sponsor_id,
+                    INSERT INTO subject (entity_code, title, problem, value, expected_deliverable, owner_id, sponsor_id,
                                          specification_url)
-                    VALUES ('Sujet', 'Problème', 'Valeur', 'Livrable', ?, ?, 'https://exemple.test/cdc')""",
+                    VALUES ('DIGITAL', 'Sujet', 'Problème', 'Valeur', 'Livrable', ?, ?, 'https://exemple.test/cdc')""",
                 UUID.randomUUID(), UUID.randomUUID())).doesNotThrowAnyException();
+        }
+
+        @Test
+        void d100UnSujetPorteToujoursSonEntite() {
+            assertRejected(NOT_NULL_VIOLATION, () -> exec("""
+                    INSERT INTO subject (title, problem, value, expected_deliverable, owner_id, sponsor_id)
+                    VALUES ('Sujet', 'Problème', 'Valeur', 'Livrable', ?, ?)""",
+                UUID.randomUUID(), UUID.randomUUID()));
+        }
+
+        @ParameterizedTest
+        @ValueSource(strings = {"digital", "Direction du digital", "1DIGITAL", "RELATION-CLIENT", ""})
+        void d100UneEntiteSeDesigneParSonCodeJamaisParSonLibelle(String value) {
+            assertRejected(CHECK_VIOLATION, () -> exec("""
+                    INSERT INTO subject (entity_code, title, problem, value, expected_deliverable, owner_id, sponsor_id)
+                    VALUES (?, 'Sujet', 'Problème', 'Valeur', 'Livrable', ?, ?)""",
+                value, UUID.randomUUID(), UUID.randomUUID()));
         }
 
         @Test
@@ -475,8 +496,9 @@ class PortailMigrationsTest {
         void lApplicationLitInsereEtMetAJour() throws SQLException {
             try (Connection app = db.asApplication()) {
                 UUID subject = queryUuid(app, """
-                        INSERT INTO subject (title, problem, value, expected_deliverable, owner_id, sponsor_id)
-                        VALUES ('Sujet', 'Problème', 'Valeur', 'Livrable', ?, ?) RETURNING id""",
+                        INSERT INTO subject (entity_code, title, problem, value, expected_deliverable,
+                                             owner_id, sponsor_id)
+                        VALUES ('DIGITAL', 'Sujet', 'Problème', 'Valeur', 'Livrable', ?, ?) RETURNING id""",
                     UUID.randomUUID(), UUID.randomUUID());
                 exec(app, "UPDATE subject SET title = 'Titre' WHERE id = ?", subject);
                 exec(app, "INSERT INTO decision (subject_id, status_after, author_id) VALUES (?, 'DEPOSE', ?)",
@@ -517,8 +539,8 @@ class PortailMigrationsTest {
         void unChampObligatoireAbsentEstRefuseAussiPourLApplication() throws SQLException {
             try (Connection app = db.asApplication()) {
                 assertRejected(NOT_NULL_VIOLATION, () -> exec(app, """
-                        INSERT INTO subject (title, problem, value, expected_deliverable, owner_id)
-                        VALUES ('Sujet', 'Problème', 'Valeur', 'Livrable', ?)""", UUID.randomUUID()));
+                        INSERT INTO subject (entity_code, title, problem, value, expected_deliverable, owner_id)
+                        VALUES ('DIGITAL', 'Sujet', 'Problème', 'Valeur', 'Livrable', ?)""", UUID.randomUUID()));
             }
         }
     }
@@ -527,16 +549,18 @@ class PortailMigrationsTest {
 
     private static UUID subject() throws SQLException {
         return queryUuid("""
-                INSERT INTO subject (title, problem, value, expected_deliverable, owner_id, sponsor_id)
-                VALUES ('Sujet fictif', 'Problème fictif', 'Valeur fictive', 'Livrable fictif', ?, ?) RETURNING id""",
+                INSERT INTO subject (entity_code, title, problem, value, expected_deliverable, owner_id, sponsor_id)
+                VALUES ('DIGITAL', 'Sujet fictif', 'Problème fictif', 'Valeur fictive', 'Livrable fictif', ?, ?)
+                RETURNING id""",
             UUID.randomUUID(), UUID.randomUUID());
     }
 
     private static UUID orientedSubject(String program) throws SQLException {
         return queryUuid("""
-                INSERT INTO subject (title, problem, value, expected_deliverable, owner_id, sponsor_id,
+                INSERT INTO subject (entity_code, title, problem, value, expected_deliverable, owner_id, sponsor_id,
                                      status, program_code)
-                VALUES ('Sujet fictif', 'Problème fictif', 'Valeur fictive', 'Livrable fictif', ?, ?, 'ORIENTE', ?)
+                VALUES ('DIGITAL', 'Sujet fictif', 'Problème fictif', 'Valeur fictive', 'Livrable fictif', ?, ?,
+                        'ORIENTE', ?)
                 RETURNING id""", UUID.randomUUID(), UUID.randomUUID(), program);
     }
 
