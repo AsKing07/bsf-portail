@@ -35,11 +35,12 @@ Le schéma est créé et modifié **uniquement par des migrations Flyway**, dans
 | `V2__load_programs.sql` | Les deux formations, `M2I` et `MAALSI`. **Aucun compte** |
 | `V3__protect_history.sql` | Décisions et commentaires **immuables** (triggers), mise à jour automatique de `updated_at` |
 | `V4__grant_application_role.sql` | Droits du compte applicatif : lire, insérer, mettre à jour ; **jamais supprimer** |
+| `V5__add_subject_entity.sql` | Entité **obligatoire** d'un sujet, lue par le filtre du portefeuille (BSF-97) |
 
 Le contenu de chaque colonne suit le dictionnaire de données du projet ; les noms physiques sont en anglais (D-072), les codes de statut en français (D-074).
 
 **Trois règles à respecter :**
-1. **Une migration fusionnée dans `main` ne se modifie jamais.** Une correction passe par une nouvelle migration (`V5__…`). Flyway compare une somme de contrôle de chaque fichier et refuse de démarrer si une migration appliquée a changé.
+1. **Une migration fusionnée dans `main` ne se modifie jamais.** Une correction passe par une nouvelle migration (`V6__…`). Flyway compare une somme de contrôle de chaque fichier et refuse de démarrer si une migration appliquée a changé.
 2. **Ajouter un statut**, c'est une migration **et** une constante dans l'`enum` Java correspondant (`fr.bsf.portail.domain`), dans la même pull request : un test vérifie qu'ils sont identiques.
 3. **Aucun compte, aucune donnée réelle dans une migration** (D-038, D-045). Les dépôts sont publics.
 
