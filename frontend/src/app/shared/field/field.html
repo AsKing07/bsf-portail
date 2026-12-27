@@ -1,0 +1,15 @@
+<label [for]="id">
+  {{ label() }}
+  @if (required()) {
+    <span class="etoile" aria-hidden="true">*</span>
+  }
+</label>
+<ng-content />
+<div aria-live="polite">
+  @if (error()) {
+    <p class="erreur" [id]="errorId"><span aria-hidden="true">!</span> {{ error() }}</p>
+  }
+</div>
+@if (hint() && !error()) {
+  <p class="aide" [id]="hintId">{{ hint() }}</p>
+}

@@ -5,4 +5,6 @@
 export interface AppConfig {
   /** Adresse de bsf-auth, telle qu'il l'annonce comme `issuer` (sans barre finale). */
   authIssuer: string;
+  /** Adresse du back-end du Portail, sans barre finale ni `/api`. */
+  portailApi: string;
 }

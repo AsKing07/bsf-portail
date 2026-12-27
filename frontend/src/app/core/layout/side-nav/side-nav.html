@@ -1,0 +1,20 @@
+@if (sections().length > 0) {
+  <nav aria-label="Menu principal">
+    @for (section of sections(); track section.title) {
+      <h2 [id]="'menu-' + $index">{{ section.title }}</h2>
+      <ul [attr.aria-labelledby]="'menu-' + $index">
+        @for (entry of section.entries; track entry.link) {
+          <li>
+            <a
+              [routerLink]="entry.link"
+              routerLinkActive="actif"
+              ariaCurrentWhenActive="page"
+              [routerLinkActiveOptions]="{ exact: isPrefixOfAnother(entry.link) }"
+              >{{ entry.label }}</a
+            >
+          </li>
+        }
+      </ul>
+    }
+  </nav>
+}

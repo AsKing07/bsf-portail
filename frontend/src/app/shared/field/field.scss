@@ -1,0 +1,25 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+label {
+  font: 500 13px/20px var(--police-corps); /* Libellé/Champ */
+}
+.etoile {
+  color: var(--couleur-erreur-base);
+}
+p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 18px; /* Corps/Petit */
+}
+.aide {
+  color: var(--couleur-texte-secondaire);
+}
+.erreur {
+  color: var(--couleur-erreur-texte);
+}
+.erreur > span {
+  font-weight: 600;
+}

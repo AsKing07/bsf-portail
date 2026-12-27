@@ -1,0 +1,43 @@
+<nav aria-label="Pagination">
+  <span class="resume">{{ range() }}</span>
+  <ul>
+    <li>
+      <button
+        type="button"
+        class="fleche"
+        aria-label="Page précédente"
+        [disabled]="page() <= 1"
+        (click)="go(page() - 1)"
+      >
+        <span aria-hidden="true">‹</span>
+      </button>
+    </li>
+    @for (entry of entries(); track $index) {
+      <li>
+        @if (entry === null) {
+          <span class="saut">…</span>
+        } @else {
+          <button
+            type="button"
+            [attr.aria-label]="'Page ' + entry"
+            [attr.aria-current]="entry === page() ? 'page' : null"
+            (click)="go(entry)"
+          >
+            {{ entry }}
+          </button>
+        }
+      </li>
+    }
+    <li>
+      <button
+        type="button"
+        class="fleche"
+        aria-label="Page suivante"
+        [disabled]="page() >= pageCount()"
+        (click)="go(page() + 1)"
+      >
+        <span aria-hidden="true">›</span>
+      </button>
+    </li>
+  </ul>
+</nav>

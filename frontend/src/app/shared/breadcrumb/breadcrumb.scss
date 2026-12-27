@@ -1,0 +1,17 @@
+ol {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  line-height: 18px; /* Corps/Petit */
+  color: var(--couleur-texte-secondaire);
+}
+li + li::before {
+  content: '›' / '';
+  margin: 0 8px;
+}
+a {
+  color: inherit;
+}

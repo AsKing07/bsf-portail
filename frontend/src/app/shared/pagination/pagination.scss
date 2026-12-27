@@ -1,0 +1,51 @@
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  padding: 8px 12px;
+}
+.resume {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--couleur-texte-secondaire);
+}
+ul {
+  display: flex;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+button,
+.saut {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 6px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: none;
+  color: var(--couleur-texte-principal);
+  font: 500 14px/20px var(--police-corps);
+}
+button {
+  cursor: pointer;
+}
+button:hover:not(:disabled, [aria-current]) {
+  background: var(--couleur-fond-page);
+}
+.fleche {
+  border-color: var(--couleur-bordure-forte);
+}
+button:disabled {
+  border-color: var(--couleur-bordure-defaut);
+  color: var(--couleur-texte-desactive);
+  cursor: not-allowed;
+}
+[aria-current] {
+  background: var(--couleur-fond-accent);
+  color: var(--couleur-texte-inverse);
+}

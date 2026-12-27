@@ -1,0 +1,29 @@
+:host {
+  display: block;
+  padding: 12px 16px;
+  border: 1px solid;
+  border-radius: 8px;
+}
+:host(.message--info) {
+  background: var(--couleur-info-fond);
+  border-color: var(--couleur-info-bordure);
+  color: var(--couleur-info-texte);
+}
+:host(.message--succes) {
+  background: var(--couleur-succes-fond);
+  border-color: var(--couleur-succes-bordure);
+  color: var(--couleur-succes-texte);
+}
+:host(.message--avertissement) {
+  background: var(--couleur-avertissement-fond);
+  border-color: var(--couleur-avertissement-bordure);
+  color: var(--couleur-avertissement-texte);
+}
+:host(.message--erreur) {
+  background: var(--couleur-erreur-fond);
+  border-color: var(--couleur-erreur-bordure);
+  color: var(--couleur-erreur-texte);
+}
+strong {
+  font-weight: 600;
+}

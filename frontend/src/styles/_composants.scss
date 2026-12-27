@@ -1,0 +1,157 @@
+// Styles partagés sur des éléments HTML ordinaires : boutons, champs, tableaux, cartes, mise en page d'un écran.
+
+/* --- Mise en page d'un écran --- */
+.page {
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: 24px 32px 48px;
+}
+.page--etroite {
+  max-width: 884px; /* formulaires */
+}
+.page h1 {
+  margin: 0 0 8px;
+  font: 600 28px/36px var(--police-titre); /* Titre/H1 */
+}
+.page-entete {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.introduction {
+  margin: 0 0 16px;
+  color: var(--couleur-texte-secondaire);
+}
+.pile {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+/* Éléments côte à côte, qui passent à la ligne si besoin. */
+.rangee,
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.actions {
+  justify-content: flex-end;
+}
+
+/* --- Carte (Figma 2004:36) --- */
+.carte {
+  padding: 20px 24px;
+  background: var(--couleur-fond-surface);
+  border-radius: 12px;
+}
+.carte > h2 {
+  margin: 0 0 12px;
+  font: 600 18px/26px var(--police-titre); /* Titre/H3 */
+}
+
+/* --- Bouton (Figma 10:19), sur un <button> ou un <a> --- */
+.bouton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 15px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font: 500 14px/20px var(--police-corps); /* Libellé/Bouton */
+  text-decoration: none;
+  cursor: pointer;
+}
+.bouton--principal {
+  background: var(--couleur-fond-accent);
+  color: var(--couleur-texte-inverse);
+}
+.bouton--principal:hover {
+  background: var(--couleur-fond-accent-survol);
+}
+.bouton--secondaire {
+  background: var(--couleur-fond-surface);
+  border-color: var(--couleur-bordure-forte);
+  color: var(--couleur-texte-principal);
+}
+.bouton--secondaire:hover {
+  background: var(--couleur-fond-page);
+}
+.bouton--destructif {
+  background: var(--couleur-erreur-base);
+  color: var(--couleur-texte-inverse);
+}
+.bouton--destructif:hover {
+  background: var(--couleur-erreur-texte);
+}
+.bouton:disabled {
+  background: var(--couleur-fond-desactive);
+  border-color: transparent;
+  color: var(--couleur-texte-desactive);
+  cursor: not-allowed;
+}
+
+/* --- Champ de saisie : classe posée par la directive appFieldControl --- */
+.saisie {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px;
+  border: 1px solid var(--couleur-bordure-champ);
+  border-radius: 8px;
+  background: var(--couleur-fond-surface);
+  color: var(--couleur-texte-principal);
+  font: 400 14px/22px var(--police-corps);
+}
+textarea.saisie {
+  min-height: 96px;
+  resize: vertical;
+}
+.saisie::placeholder {
+  color: var(--couleur-texte-secondaire);
+  opacity: 1;
+}
+.saisie[aria-invalid='true'] {
+  border: 2px solid var(--couleur-erreur-base);
+  padding: 7px 11px;
+}
+.saisie:disabled {
+  background: var(--couleur-fond-desactive);
+  border-color: var(--couleur-bordure-defaut);
+  color: var(--couleur-texte-desactive);
+}
+.saisie:read-only:not(select, :disabled) {
+  background: var(--couleur-fond-entete-tableau);
+  border-color: transparent;
+}
+
+/* --- Tableau (Figma 16:42). Le cadre défile sur un écran étroit, la page non. --- */
+.tableau-cadre {
+  overflow-x: auto;
+  background: var(--couleur-fond-surface);
+  border-radius: 12px;
+}
+.tableau {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+.tableau th {
+  padding: 8px 12px;
+  background: var(--couleur-fond-entete-tableau);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.tableau td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--couleur-bordure-defaut);
+}
+.tableau tbody tr:hover {
+  background: var(--couleur-fond-page);
+}
+.petit {
+  font-size: 12px;
+  line-height: 18px; /* Corps/Petit */
+  color: var(--couleur-texte-secondaire);
+}
