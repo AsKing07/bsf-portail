@@ -13,5 +13,10 @@ public enum SubjectStatus {
     PREQUALIFIE,
     ORIENTE,
     AJOURNE,
-    REFUSE
+    REFUSE;
+
+    /** Donner ce statut demande un motif (RG-15). La base le vérifie aussi. */
+    boolean requiresReason() {
+        return this == COMPLEMENT_DEMANDE || this == ORIENTE || this == AJOURNE || this == REFUSE;
+    }
 }

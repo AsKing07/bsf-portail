@@ -11,4 +11,6 @@ import org.springframework.data.repository.Repository;
 interface ProgramRepository extends Repository<Program, String> {
 
     List<Program> findAllByOrderByCode();
+
+    boolean existsByCodeAndActiveTrue(String code);
 }

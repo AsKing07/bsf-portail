@@ -13,5 +13,15 @@ public enum ProjectStatus {
     EN_COURS,
     TERMINE,
     ABANDONNE,
-    CAPITALISE
+    CAPITALISE;
+
+    /** Le projet est fini : son équipe est libérée (RG-10) et ses jalons ne changent plus (D-108). */
+    public boolean isClosed() {
+        return this == TERMINE || this == ABANDONNE || this == CAPITALISE;
+    }
+
+    /** Donner ce statut demande un motif (RG-15). La base le vérifie aussi. */
+    boolean requiresReason() {
+        return this == ABANDONNE;
+    }
 }

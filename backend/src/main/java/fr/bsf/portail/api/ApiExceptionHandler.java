@@ -1,6 +1,8 @@
 package fr.bsf.portail.api;
 
 import jakarta.servlet.http.HttpServletRequest;
+import java.util.Comparator;
+import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -23,18 +25,23 @@ class ApiExceptionHandler {
     /** Refus prévus par nos règles. */
     @ExceptionHandler
     ResponseEntity<ApiError> refused(ApiException ex, HttpServletRequest request) {
-        return respond(ex.status(), ex.code(), ex.getMessage(), request);
+        ApiError error = ApiError.of(ex.status(), ex.code(), ex.getMessage(), request);
+        return ResponseEntity.status(ex.status()).body(error.withFields(ex.fields()));
     }
 
-    /** Champ obligatoire absent, texte trop long… : le message nomme le premier champ en cause. */
+    /** Champ obligatoire absent, texte trop long… : tous les champs en cause sont listés, le message nomme le premier. */
     @ExceptionHandler
     ResponseEntity<ApiError> invalidField(MethodArgumentNotValidException ex, HttpServletRequest request) {
-        String message = ex.getBindingResult().getFieldErrors().stream()
-                .map((error) -> "Champ " + error.getField() + " : " + error.getDefaultMessage() + ".")
-                .sorted()
-                .findFirst()
-                .orElse("La requête est invalide.");
-        return respond(HttpStatus.BAD_REQUEST, "REQUETE_INVALIDE", message, request);
+        List<ApiError.Field> fields = ex.getBindingResult().getFieldErrors().stream()
+                .map((error) -> new ApiError.Field(error.getField(), error.getDefaultMessage()))
+                .sorted(Comparator.comparing(ApiError.Field::name).thenComparing(ApiError.Field::message))
+                .toList();
+        String message = fields.isEmpty()
+                ? "La requête est invalide."
+                : "Champ " + fields.getFirst().name() + " : "
+                        + fields.getFirst().message() + ".";
+        ApiError error = ApiError.of(HttpStatus.BAD_REQUEST, "REQUETE_INVALIDE", message, request);
+        return ResponseEntity.badRequest().body(error.withFields(fields));
     }
 
     /** JSON illisible, ou valeur du mauvais type dans l'adresse (un UUID mal écrit, par exemple). */
