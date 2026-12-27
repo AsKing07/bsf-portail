@@ -1,0 +1,13 @@
+button {
+  display: inline-flex;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.actif {
+  color: var(--couleur-texte-accent);
+}

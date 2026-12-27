@@ -1,5 +1,5 @@
 @if (user(); as u) {
-  <div class="bandeau">
+  <div class="bandeau" role="region" aria-label="Compte connecté">
     <span class="petit">Vous êtes connecté en tant que :</span>
     <strong>{{ u.firstName }} {{ u.lastName }} — {{ roles() }}</strong>
     <span class="petit">(environnement de développement — données fictives)</span>

@@ -3,6 +3,7 @@ import { OAuthService } from 'angular-oauth2-oidc';
 import { AppConfigService } from '@core/config/app-config.service';
 import { buildAuthConfig } from './auth.config';
 import { CurrentUser } from './current-user.model';
+import { RoleCode } from './roles';
 
 /**
  * Connexion au Portail par bsf-auth. Les droits ne se décident jamais ici : le serveur les contrôle à
@@ -64,6 +65,22 @@ export class AuthService {
     return this.oauth.hasValidAccessToken() && this.oauth.hasValidIdToken();
   }
 
+  /** Au moins un de ces rôles : pour afficher ou masquer, jamais pour protéger une donnée. */
+  hasRole(...roles: RoleCode[]): boolean {
+    return roles.some((role) => this.user()?.roles.includes(role));
+  }
+
+  /**
+   * Le jeton d'accès expire-t-il dans moins de `minutes` ? Faux si le jeton vient d'être émis : avec une durée réglée
+   * plus courte que `minutes`, on repartirait sans fin vers bsf-auth.
+   */
+  expiresWithin(minutes: number): boolean {
+    const now = Date.now();
+    const issuedAt = Number(this.claims()?.['iat'] ?? 0) * 1000;
+    const recent = now - issuedAt < 60_000;
+    return !recent && this.oauth.getAccessTokenExpiration() - now < minutes * 60_000;
+  }
+
   /** Part vers la page de connexion de bsf-auth (navigation, jamais AJAX), puis revient sur `target`. */
   login(target: string = '/'): void {
     this.oauth.initCodeFlow(target);
@@ -76,7 +93,9 @@ export class AuthService {
   }
 
   private refreshClaims(): void {
-    const c = this.isLoggedIn() ? (this.oauth.getIdentityClaims() as Record<string, unknown>) : null;
+    const c = this.isLoggedIn()
+      ? (this.oauth.getIdentityClaims() as Record<string, unknown>)
+      : null;
     this.claims.set(c);
   }
 }

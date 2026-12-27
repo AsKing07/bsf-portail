@@ -1,0 +1,61 @@
+nav {
+  width: 240px;
+  height: 100%;
+  padding: 16px 12px;
+  background: var(--couleur-fond-surface);
+  border-right: 1px solid var(--couleur-bordure-defaut);
+}
+h2 {
+  margin: 0;
+  padding: 4px 12px;
+  font: 500 12px/16px var(--police-corps); /* Libellé/Badge */
+  text-transform: uppercase;
+  color: var(--couleur-texte-secondaire);
+}
+ul {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 0 12px;
+  border-left: 3px solid transparent;
+  border-radius: 8px;
+  color: var(--couleur-texte-principal);
+  text-decoration: none;
+}
+a::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--couleur-bordure-forte);
+}
+a:hover {
+  background: var(--couleur-fond-page);
+}
+.actif {
+  border-left-color: var(--couleur-fond-accent);
+  background: var(--couleur-fond-marque-doux);
+  font-weight: 600;
+  color: var(--couleur-texte-accent);
+}
+.actif::before {
+  background: var(--couleur-fond-accent);
+}
+/* Écran étroit : le menu passe au-dessus du contenu. */
+@media (max-width: 800px) {
+  nav {
+    width: auto;
+    height: auto;
+    border-right: 0;
+    border-bottom: 1px solid var(--couleur-bordure-defaut);
+  }
+}

@@ -1,0 +1,48 @@
+:host {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 12px 3px 10px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font: 500 12px/16px var(--police-corps); /* Libellé/Badge */
+  white-space: nowrap;
+}
+:host(.ton--info) {
+  background: var(--couleur-info-fond);
+  border-color: var(--couleur-info-bordure);
+  color: var(--couleur-info-texte);
+}
+:host(.ton--avertissement) {
+  background: var(--couleur-avertissement-fond);
+  border-color: var(--couleur-avertissement-bordure);
+  color: var(--couleur-avertissement-texte);
+}
+:host(.ton--succes) {
+  background: var(--couleur-succes-fond);
+  border-color: var(--couleur-succes-bordure);
+  color: var(--couleur-succes-texte);
+}
+:host(.ton--marque) {
+  background: var(--couleur-fond-marque-doux);
+  border-color: var(--couleur-bordure-marque);
+  color: var(--couleur-texte-accent);
+}
+/* Bordure en pointillés : « en attente », à ne pas confondre avec un refus. */
+:host(.ton--neutre) {
+  background: var(--couleur-fond-entete-tableau);
+  border: 1px dashed var(--couleur-bordure-forte);
+  color: var(--couleur-texte-attenue);
+}
+:host(.ton--erreur) {
+  background: var(--couleur-erreur-texte);
+  color: var(--couleur-texte-inverse);
+}
+:host(.ton--sombre) {
+  background: var(--couleur-fond-sombre);
+  color: var(--couleur-texte-inverse);
+}
+:host(.ton--marque-plein) {
+  background: var(--couleur-fond-accent-survol);
+  color: var(--couleur-texte-inverse);
+}

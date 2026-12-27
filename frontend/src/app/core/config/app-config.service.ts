@@ -27,19 +27,44 @@ export class AppConfigService {
     }
   }
 
-  /** Préfixes d'API auxquels le jeton d'accès est ajouté : celles de bsf-auth et du Portail. Jamais une API tierce. */
+  /** Adresse complète d'une route du Portail. Rarement utile : un appel à `/api/...` suffit (portailApiInterceptor). */
+  portailUrl(path: string): string {
+    return `${this.loaded()?.portailApi ?? ''}${path}`;
+  }
+
+  /** Adresse complète d'une route de bsf-auth, ex. `authUrl('/api/v1/entities')`. */
+  authUrl(path: string): string {
+    return `${this.loaded()?.authIssuer ?? ''}${path}`;
+  }
+
+  /** Le jeton d'accès part vers les seules API de bsf-auth et du Portail. Jamais vers une API tierce. */
   sendsAccessTokenTo(url: string): boolean {
-    const issuer = this.loaded()?.authIssuer;
-    const prefixes = issuer ? [`${issuer}/api/`, '/api/'] : ['/api/'];
-    return prefixes.some((prefix) => url.toLowerCase().startsWith(prefix.toLowerCase()));
+    const config = this.loaded();
+    return (
+      config !== null &&
+      [config.authIssuer, config.portailApi].some((origin) =>
+        url.toLowerCase().startsWith(`${origin}/api/`.toLowerCase()),
+      )
+    );
   }
 }
 
 /** Valide le contenu de `config.json` ; lève une erreur explicite sinon. */
 export function parseConfig(raw: unknown): AppConfig {
-  const issuer = (raw as Partial<AppConfig> | null)?.authIssuer;
-  if (typeof issuer !== 'string' || !/^https?:\/\/[^/\s]+(\/\S*)?$/.test(issuer) || issuer.endsWith('/')) {
-    throw new Error('authIssuer doit être une adresse http(s) absolue, sans barre finale');
+  const values = (raw ?? {}) as Partial<AppConfig>;
+  return {
+    authIssuer: address(values.authIssuer, 'authIssuer'),
+    portailApi: address(values.portailApi, 'portailApi'),
+  };
+}
+
+function address(value: unknown, key: string): string {
+  if (
+    typeof value !== 'string' ||
+    !/^https?:\/\/[^/\s]+(\/\S*)?$/.test(value) ||
+    value.endsWith('/')
+  ) {
+    throw new Error(`${key} doit être une adresse http(s) absolue, sans barre finale`);
   }
-  return { authIssuer: issuer };
+  return value;
 }

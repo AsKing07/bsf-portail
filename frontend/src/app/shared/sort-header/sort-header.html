@@ -1,0 +1,6 @@
+<button type="button" [class.actif]="direction()" (click)="toggle()">
+  <ng-content />
+  <span aria-hidden="true">{{
+    direction() === 'asc' ? '↑' : direction() === 'desc' ? '↓' : '↕'
+  }}</span>
+</button>

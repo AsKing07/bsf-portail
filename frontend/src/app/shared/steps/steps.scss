@@ -1,0 +1,58 @@
+ol {
+  display: flex;
+  margin: 0;
+  padding: 20px 24px;
+  list-style: none;
+  background: var(--couleur-fond-surface);
+  border-radius: 12px;
+}
+li {
+  position: relative;
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+  color: var(--couleur-texte-secondaire);
+}
+/* Trait vers l'étape précédente, vert jusqu'à l'étape en cours. */
+li:not(:first-child)::before {
+  content: '';
+  position: absolute;
+  top: 13px;
+  left: calc(-50% + 14px);
+  width: calc(100% - 28px);
+  height: 2px;
+  background: var(--couleur-bordure-defaut);
+}
+li.terminee::before,
+li.en-cours::before {
+  background: var(--couleur-fond-accent);
+}
+.numero {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--couleur-bordure-forte);
+  border-radius: 14px;
+  background: var(--couleur-fond-surface);
+  font: 500 14px/20px var(--police-corps);
+}
+.terminee {
+  color: var(--couleur-texte-principal);
+}
+.terminee .numero {
+  border-color: var(--couleur-fond-accent);
+  background: var(--couleur-fond-accent);
+  color: var(--couleur-texte-inverse);
+}
+.en-cours {
+  font-weight: 600;
+  color: var(--couleur-texte-accent);
+}
+.en-cours .numero {
+  border: 2px solid var(--couleur-fond-accent);
+}

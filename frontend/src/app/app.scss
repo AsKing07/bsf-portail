@@ -3,6 +3,32 @@
   flex-direction: column;
   min-height: 100%;
 }
-main {
+.corps {
   flex: 1 0 auto;
+  display: flex;
+}
+main {
+  flex: 1 1 auto;
+  min-width: 0; /* un tableau large défile dans son cadre, pas toute la page */
+}
+main:focus {
+  outline: none;
+}
+.evitement {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 1;
+  padding: 8px 16px;
+  border-radius: 8px;
+  background: var(--couleur-fond-surface);
+  color: var(--couleur-texte-accent);
+}
+.evitement:not(:focus) {
+  transform: translateY(-200%);
+}
+@media (max-width: 800px) {
+  .corps {
+    flex-direction: column;
+  }
 }

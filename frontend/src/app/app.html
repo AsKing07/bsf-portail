@@ -1,6 +1,10 @@
+<a class="evitement" href="#contenu" (click)="skipToContent($event)">Aller au contenu</a>
 <app-product-bar />
 <app-role-banner />
-<main id="contenu">
-  <router-outlet />
-</main>
+<div class="corps">
+  <app-side-nav />
+  <main id="contenu" tabindex="-1" #content>
+    <router-outlet />
+  </main>
+</div>
 <app-footer />

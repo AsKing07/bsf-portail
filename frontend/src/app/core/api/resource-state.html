@@ -1,0 +1,20 @@
+<app-screen-state [kind]="state().kind" [title]="state().title">
+  {{ failure()?.message ?? 'Récupération des données en cours.' }}
+  @switch (failure()?.kind) {
+    @case ('session') {
+      <button action type="button" class="bouton bouton--principal" (click)="login()">
+        Se reconnecter
+      </button>
+    }
+    @case ('injoignable') {
+      <button action type="button" class="bouton bouton--secondaire" (click)="retry()">
+        Réessayer
+      </button>
+    }
+    @case ('panne') {
+      <button action type="button" class="bouton bouton--secondaire" (click)="retry()">
+        Réessayer
+      </button>
+    }
+  }
+</app-screen-state>

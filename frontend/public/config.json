@@ -1,3 +1,4 @@
 {
-  "authIssuer": "http://localhost:9000"
+  "authIssuer": "http://localhost:9000",
+  "portailApi": "http://localhost:9001"
 }

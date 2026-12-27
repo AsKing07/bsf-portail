@@ -1,0 +1,135 @@
+<div class="page pile">
+  <app-breadcrumb [parents]="[{ label: 'Accueil', link: '/' }]" current="Catalogue" />
+  <h1>Catalogue des composants</h1>
+  <p class="introduction">
+    Visible en développement seulement. À lire avant d'écrire son premier écran.
+  </p>
+
+  <section class="carte pile">
+    <h2>Lire des données</h2>
+    @if (programs.hasValue()) {
+      <div class="tableau-cadre">
+        <table class="tableau">
+          <caption class="visuellement-masque">
+            Formations
+          </caption>
+          <thead>
+            <tr>
+              <th appSortHeader="code" [(sort)]="sort">Code</th>
+              <th appSortHeader="label" [(sort)]="sort">Libellé</th>
+              <th scope="col">Ouverte</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (program of sortedPrograms(); track program.code) {
+              <tr>
+                <td>{{ program.code }}</td>
+                <td>{{ program.label }}</td>
+                <td>{{ program.active ? 'Oui' : 'Non' }}</td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="3">Aucune formation.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <app-resource-state [resource]="programs" />
+    }
+  </section>
+
+  <section class="carte">
+    <h2>Saisir et envoyer</h2>
+    <form class="pile" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      @if (failure(); as f) {
+        <app-message kind="erreur">{{ f.message }}</app-message>
+      }
+      @if (sent()) {
+        <app-message kind="succes">Enregistré.</app-message>
+      }
+      <app-field
+        label="Titre"
+        [control]="form.controls.title"
+        hint="200 caractères au plus."
+        [messages]="{ required: 'Saisissez un titre.' }"
+      >
+        <input appFieldControl formControlName="title" />
+      </app-field>
+      <app-field label="Problème à résoudre" [control]="form.controls.problem">
+        <textarea appFieldControl formControlName="problem"></textarea>
+      </app-field>
+      <app-field label="Formation" [control]="form.controls.program">
+        <select appFieldControl formControlName="program">
+          <option value="" disabled>Choisir une formation</option>
+          <option value="M2I">M2I</option>
+          <option value="MAALSI">MAALSI</option>
+        </select>
+      </app-field>
+      <app-field
+        label="Lien vers un cahier des charges"
+        [control]="form.controls.link"
+        hint="Facultatif."
+      >
+        <input appFieldControl type="url" formControlName="link" />
+      </app-field>
+      <div class="actions">
+        <button type="button" class="bouton bouton--secondaire" (click)="form.reset()">
+          Annuler
+        </button>
+        <button type="submit" class="bouton bouton--principal" [attr.aria-disabled]="sending()">
+          {{ sending() ? 'Envoi en cours…' : 'Envoyer' }}
+        </button>
+      </div>
+    </form>
+  </section>
+
+  <section class="carte pile">
+    <h2>Badges de statut</h2>
+    @for (group of badges; track group.object) {
+      <div>
+        <p class="petit">object="{{ group.object }}"</p>
+        <div class="rangee">
+          @for (code of group.codes; track code) {
+            <app-status-badge [object]="group.object" [status]="code" />
+          }
+        </div>
+      </div>
+    }
+  </section>
+
+  <section class="carte pile">
+    <h2>Boutons</h2>
+    <div class="rangee">
+      <button type="button" class="bouton bouton--principal">Principal</button>
+      <button type="button" class="bouton bouton--secondaire">Secondaire</button>
+      <button type="button" class="bouton bouton--destructif">Refuser</button>
+      <button type="button" class="bouton bouton--principal" disabled>Indisponible</button>
+    </div>
+  </section>
+
+  <section class="pile" aria-label="Étapes et messages">
+    <app-steps
+      [labels]="['Le besoin', 'Le contexte', 'Les personnes', 'Vérifier et déposer']"
+      [current]="2"
+    />
+    <app-message kind="info">Un sujet peut encore être modifié.</app-message>
+    <app-message kind="avertissement">Un complément vous est demandé.</app-message>
+  </section>
+
+  <section class="carte">
+    <h2>Pagination</h2>
+    <app-pagination [total]="143" [(page)]="page" />
+  </section>
+
+  <section class="pile" aria-label="États d'écran">
+    <app-screen-state kind="vide" title="Aucun sujet pour l'instant">
+      Les sujets que vous déposez apparaîtront ici.
+      <a action class="bouton bouton--principal" href="#">Déposer un sujet</a>
+    </app-screen-state>
+    <app-screen-state kind="aucun-resultat" title="Aucun résultat avec ces filtres"
+      >Modifiez ou effacez les filtres.</app-screen-state
+    >
+  </section>
+</div>

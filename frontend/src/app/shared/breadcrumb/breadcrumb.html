@@ -1,0 +1,10 @@
+<nav aria-label="Fil d'Ariane">
+  <ol>
+    @for (parent of parents(); track parent.link) {
+      <li>
+        <a [routerLink]="parent.link">{{ parent.label }}</a>
+      </li>
+    }
+    <li aria-current="page">{{ current() }}</li>
+  </ol>
+</nav>
