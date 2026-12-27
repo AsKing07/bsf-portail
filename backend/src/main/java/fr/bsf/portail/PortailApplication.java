@@ -9,7 +9,7 @@ import org.springframework.context.annotation.Bean;
  * Back-end du Portail B-School Factory.
  *
  * <p>Au démarrage, Flyway applique les migrations de {@code src/main/resources/db/migration} avec le compte de
- * migration, puis l'API écoute avec le compte applicatif. Pour ajouter une route : README, « Ajouter une route ».
+ * migration, puis l'API écoute avec le compte applicatif. Pour ajouter une route : backend/README.md.
  */
 @SpringBootApplication
 public class PortailApplication {

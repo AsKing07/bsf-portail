@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
-/** L'exemple du README, « Sujets, projets et changements de statut », pour vérifier qu'il fonctionne tel quel. */
+/** L'exemple de backend/README.md, « Changer un statut », pour vérifier qu'il fonctionne tel quel. */
 final class DecisionExample {
 
     record DecisionRequest(
