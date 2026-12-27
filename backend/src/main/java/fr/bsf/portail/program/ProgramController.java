@@ -1,5 +1,6 @@
 package fr.bsf.portail.program;
 
+import io.swagger.v3.oas.annotations.Operation;
 import java.util.List;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -22,6 +23,7 @@ class ProgramController {
 
     /** Toutes les formations, inactives comprises : un ancien projet peut y être rattaché. */
     @GetMapping
+    @Operation(summary = "Lister les formations")
     @PreAuthorize("isAuthenticated()")
     List<ProgramResponse> list() {
         return programs.list();

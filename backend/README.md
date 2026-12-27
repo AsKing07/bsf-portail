@@ -2,7 +2,17 @@
 
 Spring Boot 4.1, Java 25, PostgreSQL 18. Pour le lancer : [README principal](../README.md#démarrer).
 
-L'API écoute sur `http://127.0.0.1:9001`. Ouverte dans un navigateur, elle répond **401** : c'est normal, chaque appel porte un jeton.
+L'API écoute sur `http://127.0.0.1:9001`. Chaque appel porte un jeton : sans lui, elle répond **401**.
+
+## Essayer une route avec Swagger
+
+La page s'ouvre au démarrage si `BSF_SWAGGER=true` dans `.env`. Sinon : `http://localhost:9001`.
+
+1. Se connecter au Portail, `http://localhost:4200`.
+2. Appuyer sur F12, onglet « Console », et taper `copy(sessionStorage.getItem('access_token'))` : le jeton est copié.
+3. Dans Swagger, cliquer sur « Authorize », coller le jeton, valider.
+
+Le jeton dure 30 minutes. Il vaut un mot de passe : ne pas le partager.
 
 ## Où écrire son code
 
@@ -17,8 +27,9 @@ L'API écoute sur `http://127.0.0.1:9001`. Ouverte dans un navigateur, elle rép
 
 1. Copier `program/`. Chaque fichier a un seul rôle : `Controller` reçoit l'appel, `Service` porte les règles, `Repository` lit la base, `Response` est ce qu'on renvoie.
 2. Dire qui peut appeler, avec `@PreAuthorize`. **Un test échoue si on l'oublie.**
-3. Vérifier dans le service le lien avec l'objet : *son* sujet, *sa* formation.
-4. Tester le cas normal, le refus (403) et l'objet introuvable (404).
+3. Lui donner un titre pour Swagger : `@Operation(summary = "Lister mes sujets")`. Le reste de la page se remplit seul.
+4. Vérifier dans le service le lien avec l'objet : *son* sujet, *sa* formation.
+5. Tester le cas normal, le refus (403) et l'objet introuvable (404).
 
 | Besoin | Code |
 |---|---|
