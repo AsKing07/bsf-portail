@@ -26,6 +26,8 @@ cd backend
 ./mvnw spring-boot:run        # Windows : mvnw.cmd spring-boot:run
 ```
 
+Une page Swagger s'ouvre : elle [liste les routes et permet de les essayer](backend/README.md#essayer-une-route-avec-swagger).
+
 4. Dans un autre terminal, lancer le front :
 
 ```bash
