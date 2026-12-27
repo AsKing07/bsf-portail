@@ -2,7 +2,7 @@
 
 Portail B-School Factory : pilotage du cycle de vie des projets pédagogiques, de leur dépôt à leur capitalisation.
 
-> **État : socle.** Le front Angular se connecte par `bsf-auth` (BSF-10). Le back-end applique ses migrations (BSF-53), vérifie les jetons et expose une première route, qui sert de modèle aux suivantes (BSF-99). Les stories du parcours métier restent à écrire.
+> **État : socle.** Le front Angular se connecte par `bsf-auth` (BSF-10). Le back-end applique ses migrations (BSF-53), vérifie les jetons et expose une première route, qui sert de modèle aux suivantes (BSF-99). Les sujets, les projets et leurs changements de statut sont prêts à l'emploi, avec des données fictives (BSF-102). Les stories du parcours métier restent à écrire.
 
 ## Parcours métier couvert
 
@@ -111,6 +111,23 @@ Au démarrage, le back-end applique les migrations, vérifie que les entités Ja
 
 Une adresse ouverte dans le navigateur répond **401** : c'est normal, chaque appel doit porter un jeton de `bsf-auth`. Il faut donc aussi lancer [`bsf-auth`](https://github.com/AsKing07/bsf-auth) pour appeler l'API ; l'ordre de démarrage est libre.
 
+### Données fictives
+
+Pour développer sans attendre les autres : ajouter `BSF_DEMO_DATA=true` dans `.env`, puis relancer le back-end. Il crée 17 sujets, dont 8 devenus des projets : **au moins un à chaque statut**.
+
+| Personne | Rôle | Peut se connecter | Ce qu'on trouve |
+|---|---|---|---|
+| Fanny Moreau | Responsable pédagogique, porteuse | Oui | Un sujet à elle, sur lequel elle ne peut pas décider ; ceux des autres dans sa file |
+| David Leroy | Référent M2I | Oui | Un sujet à cadrer ; six projets, un par statut |
+| Alice Martin | Alternante M2I | Oui | Un projet en cours, un terminé |
+| Hugo Nguyen | Alternant M2I | Oui | Trois anciens projets, **aucun en cours** : on peut l'affecter |
+| Émilie Robert | Porteuse | Non, pas encore | Presque tous les sujets |
+| Gabriel Simon | Référent MAALSI | Non, pas encore | Un sujet à cadrer, deux projets |
+| Léo Garnier | Expert | Non, pas encore | Sponsor de quatre sujets |
+
+- Elles ne sont créées que dans une base **sans aucun sujet**. Pour repartir de zéro : `docker compose down -v`, puis `docker compose up -d --wait`. ⚠️ Cela efface la base.
+- Variable vide ou absente : rien n'est créé. À n'activer que sur son poste.
+
 ### Ajouter une route
 
 Le dossier `program/` est le modèle : `GET /api/v1/programs` renvoie les formations. **Un dossier par sujet métier**, avec les mêmes cinq rôles :
@@ -135,8 +152,59 @@ Le dossier `program/` est le modèle : `GET /api/v1/programs` renvoie les format
 | Refuser selon une règle | `throw ApiException.forbidden("…")` ou `ApiException.notFound("…")`, depuis le service |
 | Contrôler les champs reçus | `@Valid` sur le corps, puis `@NotBlank(message = "obligatoire")`, `@Size`… sur les champs |
 | Écrire en base | `@Transactional` sur la méthode du service |
+| Refuser un champ après une vérification | `throw ApiException.invalidField("sponsorId", "compte inconnu")` : le front l'affiche sous le champ |
+| Refuser à cause de l'état actuel | `throw ApiException.conflict("CODE", "…")` (409) |
+| Afficher le nom d'une personne | `UserDirectory.names(ids)`, un seul appel pour toute une liste. En base, on n'enregistre que l'identifiant |
+| Connaître l'heure | `clock.instant()`, avec `Clock` reçu dans le constructeur |
 
-**Erreurs** : toutes ont la forme `{ timestamp, status, code, message, path }`. Une route n'en construit jamais elle-même.
+**Erreurs** : toutes ont la forme `{ timestamp, status, code, message, path }`, plus `fields` si des champs sont en cause : `[{ "name": "title", "message": "obligatoire" }]`. Une route n'en construit jamais elle-même.
+
+⚠️ Dans un corps de requête, écrire `Integer` et non `int`, `Boolean` et non `boolean`. Un `int` absent rend toute la requête illisible, sans dire quel champ manque.
+
+### Sujets, projets et changements de statut
+
+Le dossier `domain/` est **commun à toute l'équipe** : `Subject`, `Project`, `Milestone`, `TeamMember` et `Decision` y sont déjà. Chacun écrit ses routes, ses règles et ses listes dans **son propre dossier**, par exemple `qualification/`, et se sert de `domain/`. Une liste propre à un écran s'écrit dans un `Repository` à soi, sur la même entité.
+
+**Un statut ne se change que par `StatusEngine`.** Il vérifie que le changement existe, que la personne en a le droit et que le motif est là. Puis il écrit le statut et l'historique ensemble.
+
+| Besoin | Appel |
+|---|---|
+| Déposer un sujet | `engine.deposit(content, sponsorId, entityCode, user)` |
+| Demander un complément, préqualifier, ajourner, refuser, resoumettre | `engine.change(subject, SubjectStatus.…, reason, user)` |
+| Orienter | `engine.orient(subject, programCode, reason, user)` |
+| Cadrer : le sujet devient un projet | `engine.frame(subject, objectives, milestones, user)` |
+| Faire avancer un projet. Le clôturer libère son équipe | `engine.change(project, ProjectStatus.…, reason, user)` |
+| Savoir quels boutons afficher | `engine.possible(subject, user)`, à renvoyer au front |
+
+Qui a le droit de faire quoi se lit dans `domain/Transition.java`, une ligne par changement (D-048, D-054). Le porteur d'un sujet ne décide jamais dessus, même s'il est responsable pédagogique (D-053).
+
+Exemple : la route qui rend une décision sur un sujet.
+
+```java
+record DecisionRequest(
+        @NotNull(message = "obligatoire") SubjectStatus status,
+        @Size(max = 2000, message = "2 000 caractères au plus") String reason) {}
+
+// Contrôleur
+@PostMapping("/api/v1/subjects/{id}/decisions")
+@PreAuthorize("hasRole('RESPONSABLE_PEDAGOGIQUE')")
+void decide(@PathVariable UUID id, @Valid @RequestBody DecisionRequest request, @AuthenticationPrincipal CurrentUser user) {
+    qualification.decide(id, request, user);
+}
+
+// Service
+@Transactional
+void decide(UUID id, DecisionRequest request, CurrentUser user) {
+    Subject subject = subjects.findById(id).orElseThrow(() -> ApiException.notFound("Ce sujet n'existe pas."));
+    engine.change(subject, request.status(), request.reason(), user);
+}
+```
+
+Rien d'autre à écrire : les refus deviennent des réponses 400, 403 ou 409 au bon format.
+
+**Ce que `StatusEngine` ne vérifie pas**, et qui reste à écrire dans chaque story : qui a le droit de **lire** un sujet ou un projet, la longueur des champs, que le sponsor et l'entité existent, et les règles d'équipe (5 membres au plus, un seul projet à la fois).
+
+**Annuaire** : `UserDirectory` donne le nom et les rôles d'un compte. Pour l'instant, `FakeUserDirectory` répond avec des personnes fictives. BSF-70 le remplacera par un appel à `bsf-auth`, sans changer le code qui l'utilise.
 
 **Deux pièges de JPA dans ce projet** :
 - Pas de `cascade = REMOVE` ni d'`orphanRemoval` : ils déclenchent des `DELETE`, que le compte applicatif n'a pas le droit de faire.
@@ -149,7 +217,7 @@ cd backend
 ./mvnw test
 ```
 
-Tous les tests tournent sur un **vrai PostgreSQL 18** (image `postgres:18.6`, lancée par Testcontainers). `PortailMigrationsTest` vérifie ce que la base garantit seule : statuts, règles de gestion, historique immuable, droits du compte applicatif. `ApiTest` démarre l'application et l'appelle en HTTP, avec des jetons signés par un faux `bsf-auth`. **Docker doit tourner** (ADR-002). Sans Docker, on peut désigner un serveur PostgreSQL 18 existant :
+Tous les tests tournent sur un **vrai PostgreSQL 18** (image `postgres:18.6`, lancée par Testcontainers). `PortailMigrationsTest` vérifie ce que la base garantit seule : statuts, règles de gestion, historique immuable, droits du compte applicatif. `ApiTest` démarre l'application et l'appelle en HTTP, avec des jetons signés par un faux `bsf-auth`. `StatusEngineTest` essaie toutes les combinaisons de statuts et de profils. **Docker doit tourner** (ADR-002). Sans Docker, on peut désigner un serveur PostgreSQL 18 existant :
 
 ```bash
 BSF_TEST_POSTGRES_URL="jdbc:postgresql://localhost:5432/postgres?user=postgres&password=..." ./mvnw test

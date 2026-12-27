@@ -3,6 +3,7 @@ package fr.bsf.portail.api;
 import fr.bsf.portail.security.CurrentUser;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import java.util.Map;
 import java.util.UUID;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -21,7 +22,9 @@ class TestRoutes {
 
     static final String SECRET_DETAIL = "SELECT mot_de_passe FROM table_interne";
 
-    record Form(@NotBlank(message = "obligatoire") String title) {}
+    record Form(
+            @NotBlank(message = "obligatoire") String title,
+            @NotNull(message = "obligatoire") Integer size) {}
 
     @GetMapping("/me")
     @PreAuthorize("isAuthenticated()")
@@ -44,6 +47,12 @@ class TestRoutes {
     @PostMapping("/forms")
     @PreAuthorize("isAuthenticated()")
     void form(@Valid @RequestBody Form form) {}
+
+    @PostMapping("/rules")
+    @PreAuthorize("isAuthenticated()")
+    void rule() {
+        throw ApiException.invalidField("sponsorId", "compte inconnu");
+    }
 
     @GetMapping("/crash")
     @PreAuthorize("isAuthenticated()")

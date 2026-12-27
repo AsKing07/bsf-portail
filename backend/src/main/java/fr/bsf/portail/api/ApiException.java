@@ -1,5 +1,6 @@
 package fr.bsf.portail.api;
 
+import java.util.List;
 import org.springframework.http.HttpStatus;
 
 /**
@@ -10,11 +11,31 @@ public class ApiException extends RuntimeException {
 
     private final HttpStatus status;
     private final String code;
+    private final List<ApiError.Field> fields;
 
     public ApiException(HttpStatus status, String code, String message) {
+        this(status, code, message, List.of());
+    }
+
+    private ApiException(HttpStatus status, String code, String message, List<ApiError.Field> fields) {
         super(message);
         this.status = status;
         this.code = code;
+        this.fields = fields;
+    }
+
+    /** 400 : un champ est refusé par une règle que {@code @Valid} ne sait pas vérifier. Le front l'affiche dessous. */
+    public static ApiException invalidField(String field, String message) {
+        return new ApiException(
+                HttpStatus.BAD_REQUEST,
+                "REQUETE_INVALIDE",
+                "Champ " + field + " : " + message + ".",
+                List.of(new ApiError.Field(field, message)));
+    }
+
+    /** 409 : la demande est correcte, mais l'état actuel de l'objet ne la permet pas. {@code code} dit pourquoi. */
+    public static ApiException conflict(String code, String message) {
+        return new ApiException(HttpStatus.CONFLICT, code, message);
     }
 
     /** 404 : l'objet demandé n'existe pas. */
@@ -33,5 +54,9 @@ public class ApiException extends RuntimeException {
 
     public String code() {
         return code;
+    }
+
+    List<ApiError.Field> fields() {
+        return fields;
     }
 }

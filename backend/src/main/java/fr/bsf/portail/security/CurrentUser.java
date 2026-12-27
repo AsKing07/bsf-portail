@@ -17,4 +17,10 @@ public record CurrentUser(UUID id, Set<Role> roles) {
     public boolean has(Role role) {
         return roles.contains(role);
     }
+
+    /** Référent de cette formation ? Un référent M2I n'agit pas sur un projet MAALSI (D-024). */
+    public boolean isReferentOf(String programCode) {
+        return programCode != null
+                && roles.stream().anyMatch((role) -> role.name().equals("REFERENT_" + programCode));
+    }
 }

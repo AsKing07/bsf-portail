@@ -5,6 +5,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import fr.bsf.portail.PortailApplication;
 import fr.bsf.portail.db.TestPostgres;
+import fr.bsf.portail.domain.StatusEngine;
+import fr.bsf.portail.domain.SubjectContent;
+import fr.bsf.portail.security.CurrentUser;
+import fr.bsf.portail.security.Role;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -13,6 +17,7 @@ import java.sql.Connection;
 import java.time.Instant;
 import java.util.Date;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -21,6 +26,8 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.core.annotation.AnnotatedElementUtils;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -181,6 +188,7 @@ class ApiTest {
                 404,
                 "RESSOURCE_INTROUVABLE");
         assertThat(error.get("message").asString()).isEqualTo("Objet introuvable.");
+        assertThat(error.has("fields")).as("aucun champ en cause").isFalse();
     }
 
     @Test
@@ -189,7 +197,12 @@ class ApiTest {
         assertError(get("/api/v1/tests/objects/pas-un-uuid", token), 400, "REQUETE_INVALIDE");
         assertError(post("/api/v1/tests/forms", token, "{ illisible"), 400, "REQUETE_INVALIDE");
         JsonNode error = assertError(post("/api/v1/tests/forms", token, "{\"title\": \" \"}"), 400, "REQUETE_INVALIDE");
-        assertThat(error.get("message").asString()).isEqualTo("Champ title : obligatoire.");
+        assertThat(error.get("message").asString()).isEqualTo("Champ size : obligatoire.");
+        assertThat(error.get("fields")).isEqualTo(JSON.readTree("""
+                [{"name": "size", "message": "obligatoire"}, {"name": "title", "message": "obligatoire"}]"""));
+        JsonNode ruleError = assertError(post("/api/v1/tests/rules", token, "{}"), 400, "REQUETE_INVALIDE");
+        assertThat(ruleError.get("fields")).isEqualTo(JSON.readTree("""
+                [{"name": "sponsorId", "message": "compte inconnu"}]"""));
         assertError(post("/api/v1/programs", token, "{}"), 405, "METHODE_NON_PERMISE");
     }
 
@@ -203,6 +216,34 @@ class ApiTest {
         HttpResponse<String> response = get("/api/v1/tests/crash", auth.token("ALTERNANT"));
         assertError(response, 500, "ERREUR_INTERNE");
         assertThat(response.body()).doesNotContain(TestRoutes.SECRET_DETAIL, "IllegalState");
+    }
+
+    // --- L'exemple du README : une décision, de l'appel HTTP jusqu'à la base ---
+
+    @Test
+    void uneDecisionSurUnSujet() throws Exception {
+        UUID owner = UUID.randomUUID();
+        String path = "/api/v1/tests/subjects/" + depositSubject(owner) + "/decisions";
+        String manager = auth.token("RESPONSABLE_PEDAGOGIQUE");
+
+        assertError(post(path, auth.token("PORTEUR"), "{\"status\": \"PREQUALIFIE\"}"), 403, "ACCES_REFUSE");
+        String ownerToken = auth.token((claims) ->
+                claims.subject(owner.toString()).claim("roles", List.of("PORTEUR", "RESPONSABLE_PEDAGOGIQUE")));
+        JsonNode own = assertError(post(path, ownerToken, "{\"status\": \"PREQUALIFIE\"}"), 403, "ACCES_REFUSE");
+        assertThat(own.get("message").asString()).startsWith("Vous êtes le porteur");
+
+        JsonNode missing = assertError(post(path, manager, "{\"status\": \"REFUSE\"}"), 400, "REQUETE_INVALIDE");
+        assertThat(missing.get("fields").get(0).get("name").asString()).isEqualTo("reason");
+        assertError(post(path, manager, "{\"status\": \"ORIENTE\", \"reason\": \"x\"}"), 400, "REQUETE_INVALIDE");
+        assertError(post(path, manager, "{\"status\": \"INVENTE\"}"), 400, "REQUETE_INVALIDE");
+
+        assertThat(post(path, manager, "{\"status\": \"PREQUALIFIE\"}").statusCode())
+                .isEqualTo(200);
+        assertError(post(path, manager, "{\"status\": \"PREQUALIFIE\"}"), 409, "CHANGEMENT_IMPOSSIBLE");
+        assertError(
+                post("/api/v1/tests/subjects/" + UUID.randomUUID() + "/decisions", manager, "{\"status\": \"REFUSE\"}"),
+                404,
+                "RESSOURCE_INTROUVABLE");
     }
 
     // --- Démarrage et navigateur ---
@@ -236,6 +277,16 @@ class ApiTest {
     }
 
     // --- Outils ---
+
+    private static UUID depositSubject(UUID owner) {
+        SubjectContent content = new SubjectContent("Titre", "Problème", "Valeur", "Livrable", null, null, null);
+        CurrentUser user = new CurrentUser(owner, Set.of(Role.PORTEUR));
+        return new TransactionTemplate(application.getBean(PlatformTransactionManager.class))
+                .execute((status) -> application
+                        .getBean(StatusEngine.class)
+                        .deposit(content, owner, "DIGITAL", user)
+                        .id());
+    }
 
     private static void renameProgram(String code, String label) throws Exception {
         try (Connection owner = database.asOwner();
@@ -285,7 +336,8 @@ class ApiTest {
     private static JsonNode assertError(HttpResponse<String> response, int status, String code) {
         assertThat(response.statusCode()).as(response.body()).isEqualTo(status);
         JsonNode error = JSON.readTree(response.body());
-        assertThat(error.propertyNames()).containsExactlyInAnyOrder("timestamp", "status", "code", "message", "path");
+        assertThat(error.propertyNames()).contains("timestamp", "status", "code", "message", "path");
+        assertThat(error.propertyNames()).isSubsetOf("timestamp", "status", "code", "message", "path", "fields");
         assertThat(error.get("status").asInt()).isEqualTo(status);
         assertThat(error.get("code").asString()).isEqualTo(code);
         assertThat(error.get("path").asString()).isEqualTo(response.uri().getPath());
