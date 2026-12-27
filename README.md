@@ -2,7 +2,7 @@
 
 Portail B-School Factory : pilotage du cycle de vie des projets pédagogiques, de leur dépôt à leur capitalisation.
 
-> **État : socle.** Le front Angular se connecte par `bsf-auth` (BSF-10). Le back-end ne fait encore qu'une chose : créer et faire évoluer la base de données par des migrations versionnées (BSF-53). Il n'expose pas encore d'API.
+> **État : socle.** Le front Angular se connecte par `bsf-auth` (BSF-10). Le back-end applique ses migrations (BSF-53), vérifie les jetons et expose une première route, qui sert de modèle aux suivantes (BSF-99). Les stories du parcours métier restent à écrire.
 
 ## Parcours métier couvert
 
@@ -100,14 +100,47 @@ Les mails de développement sont captés par le collecteur de `bsf-auth`, seul s
 
 ### Back-end
 
-Prérequis : JDK 25, et l'[environnement local](#environnement-local) démarré.
+Prérequis : JDK 25, et l'[environnement local](#environnement-local) démarré. Dans `.env`, `AUTH_ISSUER_URL` doit valoir `http://localhost:9000` : c'est la valeur du modèle, à ajouter si votre `.env` est plus ancien.
 
 ```bash
 cd backend
-./mvnw spring-boot:run        # Windows : mvnw.cmd spring-boot:run
+./mvnw spring-boot:run        # http://127.0.0.1:9001 (Windows : mvnw.cmd spring-boot:run)
 ```
 
-Le back-end applique les migrations puis s'arrête : c'est normal, il n'a pas encore d'API. Sans les variables, il refuse de démarrer (le message cite alors l'URL ou le compte manquant, par exemple `'url' must start with "jdbc"` quand `DB_URL` est absente).
+Au démarrage, le back-end applique les migrations, vérifie que les entités Java correspondent aux tables, puis attend les appels. S'il manque une variable, il refuse de démarrer.
+
+Une adresse ouverte dans le navigateur répond **401** : c'est normal, chaque appel doit porter un jeton de `bsf-auth`. Il faut donc aussi lancer [`bsf-auth`](https://github.com/AsKing07/bsf-auth) pour appeler l'API ; l'ordre de démarrage est libre.
+
+### Ajouter une route
+
+Le dossier `program/` est le modèle : `GET /api/v1/programs` renvoie les formations. **Un dossier par sujet métier**, avec les mêmes cinq rôles :
+
+| Fichier | Son rôle |
+|---|---|
+| `Program` | **Entité** JPA : l'image Java de la table |
+| `ProgramRepository` | **Requêtes**. Étend `Repository`, jamais `JpaRepository` : aucune méthode de suppression |
+| `ProgramService` | **Règles et transactions**. C'est ici que se vérifie le lien avec l'objet : son sujet, son équipe, sa formation |
+| `ProgramResponse` | **Ce que l'API renvoie**, jamais l'entité elle-même |
+| `ProgramController` | **Adresse et rôle demandé**, rien de plus |
+
+1. La table manque ? Écrire d'abord une migration (voir [les trois règles](#base-de-données)). Hibernate ne modifie jamais le schéma.
+2. Copier le dossier `program/` et l'adapter.
+3. Dire qui peut appeler la route avec `@PreAuthorize`. **Un test échoue si on l'oublie.**
+4. Écrire les tests : le cas normal, un appel sans le bon rôle (403), un objet introuvable (404).
+
+| Besoin | Comment |
+|---|---|
+| Réserver une route à un rôle | `@PreAuthorize("hasRole('PORTEUR')")`, ou `hasAnyRole('REFERENT_M2I', 'REFERENT_MAALSI')` |
+| Savoir qui appelle | Paramètre `@AuthenticationPrincipal CurrentUser user` : `user.id()` est l'UUID à enregistrer |
+| Refuser selon une règle | `throw ApiException.forbidden("…")` ou `ApiException.notFound("…")`, depuis le service |
+| Contrôler les champs reçus | `@Valid` sur le corps, puis `@NotBlank(message = "obligatoire")`, `@Size`… sur les champs |
+| Écrire en base | `@Transactional` sur la méthode du service |
+
+**Erreurs** : toutes ont la forme `{ timestamp, status, code, message, path }`. Une route n'en construit jamais elle-même.
+
+**Deux pièges de JPA dans ce projet** :
+- Pas de `cascade = REMOVE` ni d'`orphanRemoval` : ils déclenchent des `DELETE`, que le compte applicatif n'a pas le droit de faire.
+- `updated_at` est rempli par la base (trigger) : l'annoter `@Generated(event = EventType.UPDATE)` et ne jamais l'écrire.
 
 ### Tests du back-end
 
@@ -116,7 +149,7 @@ cd backend
 ./mvnw test
 ```
 
-Les tests appliquent les migrations sur un **vrai PostgreSQL 18** (image `postgres:18.6`, lancée par Testcontainers) et vérifient ce que la base garantit seule : statuts, règles de gestion, historique immuable, droits du compte applicatif. **Docker doit tourner** (ADR-002). Sans Docker, on peut désigner un serveur PostgreSQL 18 existant :
+Tous les tests tournent sur un **vrai PostgreSQL 18** (image `postgres:18.6`, lancée par Testcontainers). `PortailMigrationsTest` vérifie ce que la base garantit seule : statuts, règles de gestion, historique immuable, droits du compte applicatif. `ApiTest` démarre l'application et l'appelle en HTTP, avec des jetons signés par un faux `bsf-auth`. **Docker doit tourner** (ADR-002). Sans Docker, on peut désigner un serveur PostgreSQL 18 existant :
 
 ```bash
 BSF_TEST_POSTGRES_URL="jdbc:postgresql://localhost:5432/postgres?user=postgres&password=..." ./mvnw test

@@ -25,10 +25,24 @@
   </properties>
 
   <dependencies>
-    <!-- Base de données : connexion (HikariCP) et migrations versionnées (Flyway, BSF-53). -->
+    <!-- API (BSF-99) : serveur web, contrôle des champs reçus, vérification des jetons de bsf-auth. -->
     <dependency>
       <groupId>org.springframework.boot</groupId>
-      <artifactId>spring-boot-starter-jdbc</artifactId>
+      <artifactId>spring-boot-starter-webmvc</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-validation</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-security-oauth2-resource-server</artifactId>
+    </dependency>
+
+    <!-- Base de données : JPA (Hibernate) pour lire et écrire (BSF-99), Flyway pour le schéma (BSF-53). -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-data-jpa</artifactId>
     </dependency>
     <dependency>
       <groupId>org.springframework.boot</groupId>
@@ -45,8 +59,8 @@
       <scope>runtime</scope>
     </dependency>
 
-    <!-- Tests : comme bsf-auth, sans spring-boot-starter-test. Les tests de migration n'ont pas besoin de Spring :
-         ils appliquent les migrations avec Flyway sur un vrai PostgreSQL 18 (Testcontainers, ADR-002). -->
+    <!-- Tests : comme bsf-auth, sans spring-boot-starter-test. Toujours un vrai PostgreSQL 18 (Testcontainers, ADR-002) ;
+         les tests d'API démarrent eux-mêmes l'application et l'appellent en HTTP. -->
     <dependency>
       <groupId>org.junit.jupiter</groupId>
       <artifactId>junit-jupiter</artifactId>
