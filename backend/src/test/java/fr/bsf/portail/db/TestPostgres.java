@@ -7,6 +7,7 @@ import java.sql.Statement;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import org.flywaydb.core.Flyway;
 import org.flywaydb.core.api.configuration.FluentConfiguration;
@@ -24,7 +25,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
  *       serveur-là. Les tests n'y touchent à aucune base existante : ils créent les leurs, puis les suppriment.</li>
  * </ul>
  */
-final class TestPostgres {
+public final class TestPostgres {
 
     /** Même version majeure que l'environnement local (BSF-52) ; version mineure épinglée, jamais {@code latest}. */
     static final String IMAGE = "postgres:18.6";
@@ -37,15 +38,33 @@ final class TestPostgres {
     }
 
     /** Une base vide, son propriétaire (le compte de migration) et un compte applicatif aux droits restreints. */
-    record Database(String url, String ownerUser, String ownerPassword, String appUser, String appPassword)
+    public record Database(String url, String ownerUser, String ownerPassword, String appUser, String appPassword)
             implements AutoCloseable {
 
-        Connection asOwner() throws SQLException {
+        public Connection asOwner() throws SQLException {
             return DriverManager.getConnection(url, ownerUser, ownerPassword);
         }
 
         Connection asApplication() throws SQLException {
             return DriverManager.getConnection(url, appUser, appPassword);
+        }
+
+        /**
+         * Arguments qui branchent l'application sur cette base, par les mêmes variables que le fichier .env. Un argument
+         * passe avant l'environnement : la base locale du poste n'est jamais touchée. Le .env n'est pas lu.
+         */
+        public String[] applicationArguments(String... others) {
+            return Stream.concat(
+                            Stream.of(
+                                    "--server.port=0",
+                                    "--bsf.env-file=target/aucun-env-pour-les-tests",
+                                    "--DB_URL=" + url,
+                                    "--DB_USER=" + appUser,
+                                    "--DB_PASSWORD=" + appPassword,
+                                    "--DB_MIGRATION_USER=" + ownerUser,
+                                    "--DB_MIGRATION_PASSWORD=" + ownerPassword),
+                            Stream.of(others))
+                    .toArray(String[]::new);
         }
 
         /** Les migrations de {@code src/main/resources/db/migration}, comme au démarrage de l'application. */
@@ -76,7 +95,7 @@ final class TestPostgres {
         }
     }
 
-    static synchronized Database newDatabase() throws SQLException {
+    public static synchronized Database newDatabase() throws SQLException {
         String suffix = UUID.randomUUID().toString().replace("-", "").substring(0, 12).toLowerCase(Locale.ROOT);
         String name = "bsf_test_" + suffix;
         String appUser = "bsf_app_" + suffix;
