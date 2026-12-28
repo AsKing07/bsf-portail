@@ -3,6 +3,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ResourceState } from '@core/api/resource-state';
 import { ApiFailure, toApiFailure } from '@core/api/api-failure';
+import { readyToSend, showRefusal } from '@core/api/form-refusal';
 import { Breadcrumb } from '@shared/breadcrumb/breadcrumb';
 import { Field } from '@shared/field/field';
 import { FieldControl } from '@shared/field/field-control';
@@ -72,8 +73,7 @@ export class CataloguePage {
   protected readonly failure = signal<ApiFailure | null>(null);
 
   protected async submit(): Promise<void> {
-    this.form.markAllAsTouched(); // fait apparaître les erreurs
-    if (this.form.invalid || this.sending()) {
+    if (this.sending() || !readyToSend(this.form)) {
       return;
     }
     this.sending.set(true);
@@ -84,7 +84,7 @@ export class CataloguePage {
       await firstValueFrom(this.http.post('/api/v1/examples', this.form.getRawValue()));
       this.sent.set(true);
     } catch (error) {
-      this.failure.set(toApiFailure(error));
+      this.failure.set(showRefusal(this.form, toApiFailure(error)));
     } finally {
       this.sending.set(false);
     }

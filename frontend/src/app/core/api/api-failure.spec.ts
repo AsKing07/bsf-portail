@@ -25,6 +25,13 @@ describe('toApiFailure', () => {
     expect(failure(409, body)).toMatchObject(body);
   });
 
+  it('liste les champs refusés, et ignore ce qui n’en est pas', () => {
+    const title = { name: 'title', message: 'obligatoire' };
+    expect(failure(400, { fields: [title, null, { name: 'x' }, 'x'] }).fields).toEqual([title]);
+    expect(failure(400, { fields: 'title' }).fields).toEqual([]);
+    expect(failure(409).fields).toEqual([]);
+  });
+
   it('garde notre message pour une panne : celui du serveur n’aiderait pas', () => {
     expect(failure(500, { message: 'NullPointerException' }).message).not.toContain('NullPointer');
   });

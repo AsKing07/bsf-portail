@@ -27,6 +27,17 @@ describe('CataloguePage (page modèle)', () => {
     return { fixture, http, el: fixture.nativeElement as HTMLElement };
   }
 
+  function fillForm(el: HTMLElement) {
+    const fill = (selector: string, value: string, event = 'input') => {
+      const field = el.querySelector<HTMLInputElement>(selector)!;
+      field.value = value;
+      field.dispatchEvent(new Event(event));
+    };
+    fill('input', 'Refonte');
+    fill('textarea', 'Aucun suivi.');
+    fill('select', 'M2I', 'change');
+  }
+
   it('lit les formations et les trie', async () => {
     const { el } = await render();
     expect([...el.querySelectorAll('tbody td:first-child')].map((c) => c.textContent)).toEqual([
@@ -43,16 +54,33 @@ describe('CataloguePage (page modèle)', () => {
     expect(el.querySelectorAll('[aria-invalid="true"]')).toHaveLength(3);
   });
 
+  it('place un refus du serveur sous son champ, puis laisse renvoyer', async () => {
+    const { fixture, http, el } = await render();
+    fillForm(el);
+    const submit = el.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+    submit.click();
+    http.expectOne('/api/v1/examples').flush(
+      {
+        code: 'REQUETE_INVALIDE',
+        message: 'Champ title : déjà utilisé.',
+        fields: [{ name: 'title', message: 'déjà utilisé' }],
+      },
+      { status: 400, statusText: 'Bad Request' },
+    );
+    await fixture.whenStable();
+    const title = el.querySelector('form input')!;
+    expect(title.getAttribute('aria-invalid')).toBe('true');
+    expect(el.querySelector(`#${title.getAttribute('aria-describedby')}`)?.textContent).toContain(
+      'Déjà utilisé.',
+    );
+    expect(el.querySelector('form [role="alert"]')?.textContent).toContain('champs signalés');
+    submit.click(); // sans rien modifier : c'est au serveur de juger
+    http.expectOne('/api/v1/examples');
+  });
+
   it('envoie une seule fois, puis affiche le refus du serveur et garde la saisie', async () => {
     const { fixture, http, el } = await render();
-    const fill = (selector: string, value: string, event = 'input') => {
-      const field = el.querySelector<HTMLInputElement>(selector)!;
-      field.value = value;
-      field.dispatchEvent(new Event(event));
-    };
-    fill('input', 'Refonte');
-    fill('textarea', 'Aucun suivi.');
-    fill('select', 'M2I', 'change');
+    fillForm(el);
     const submit = el.querySelector<HTMLButtonElement>('button[type="submit"]')!;
     submit.click();
     submit.click();

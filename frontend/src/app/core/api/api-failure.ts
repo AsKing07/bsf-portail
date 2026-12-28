@@ -16,6 +16,14 @@ export interface ApiFailure {
   /** Code stable du format d'erreur commun, ex. `RESSOURCE_INTROUVABLE`. Vide si le serveur n'a rien dit. */
   code: string;
   message: string;
+  /** Champs refusés, tels que le serveur les nomme. Vide si le refus ne vise aucun champ précis. */
+  fields: readonly FieldRefusal[];
+}
+
+/** Un champ refusé : son nom dans la requête envoyée, et ce qui ne va pas. */
+export interface FieldRefusal {
+  name: string;
+  message: string;
 }
 
 const KIND_BY_STATUS: Readonly<Record<number, ApiFailureKind>> = {
@@ -43,10 +51,10 @@ const DEFAULT_MESSAGE: Readonly<Record<ApiFailureKind, string>> = {
  */
 export function toApiFailure(error: unknown): ApiFailure {
   if (!(error instanceof HttpErrorResponse)) {
-    return { kind: 'panne', status: 0, code: '', message: DEFAULT_MESSAGE.panne };
+    return { kind: 'panne', status: 0, code: '', message: DEFAULT_MESSAGE.panne, fields: [] };
   }
   const kind = KIND_BY_STATUS[error.status] ?? 'panne';
-  const body = (error.error ?? {}) as { code?: unknown; message?: unknown };
+  const body = (error.error ?? {}) as { code?: unknown; message?: unknown; fields?: unknown };
   const serverMessage = typeof body.message === 'string' ? body.message.trim() : '';
   const useServerMessage =
     ['refus', 'interdit', 'introuvable'].includes(kind) && serverMessage !== '';
@@ -55,5 +63,12 @@ export function toApiFailure(error: unknown): ApiFailure {
     status: error.status,
     code: typeof body.code === 'string' ? body.code : '',
     message: useServerMessage ? serverMessage : DEFAULT_MESSAGE[kind],
+    fields:
+      kind === 'refus' && Array.isArray(body.fields) ? body.fields.filter(isFieldRefusal) : [],
   };
+}
+
+function isFieldRefusal(value: unknown): value is FieldRefusal {
+  const field = value as Partial<FieldRefusal> | null;
+  return typeof field?.name === 'string' && typeof field.message === 'string';
 }

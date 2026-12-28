@@ -37,6 +37,13 @@ export function setServerError(control: AbstractControl, message: string): void 
   control.markAsTouched();
 }
 
+/** Retire le refus du serveur, sans toucher aux autres erreurs du champ. */
+export function clearServerError(control: AbstractControl): void {
+  if (control.hasError(SERVER_ERROR)) {
+    control.updateValueAndValidity();
+  }
+}
+
 /** Refuse un texte fait d'espaces, comme la base. À ajouter à `Validators.required`. */
 export const notBlank: ValidatorFn = (control) =>
   typeof control.value === 'string' && control.value !== '' && control.value.trim() === ''
