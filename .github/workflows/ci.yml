@@ -1,0 +1,88 @@
+# CI du Portail (BSF-101) : deux contrôles, le back-end et le front-end, en parallèle. Aucune étape facultative, aucun
+# secret. Les mêmes commandes se lancent en local : voir le README, « Avant d'ouvrir une pull request ».
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+# Lecture seule : ce workflow vérifie, il n'écrit rien dans le dépôt.
+permissions:
+  contents: read
+
+# Un nouveau commit sur une pull request annule la vérification du précédent. Sur main, chacune va au bout.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# Les noms « Back-end » et « Front-end » sont ceux que la protection de main exige : les changer oblige à changer la
+# règle. Actions épinglées par empreinte : une étiquette de version peut être déplacée, une empreinte non.
+jobs:
+  backend:
+    name: Back-end
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Installer Java 25
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+
+      - name: 1. Installer les dépendances
+        run: ./mvnw -B -ntp dependency:go-offline
+
+      - name: 2. Vérifier le format et le lint
+        run: ./mvnw -B -ntp spotless:check test-compile
+
+      - name: 3. Construire l'application
+        run: ./mvnw -B -ntp package -DskipTests
+
+      # Les tests démarrent leur propre PostgreSQL 18 avec Testcontainers : Docker est présent sur la machine.
+      - name: 4. Lancer les tests
+        run: ./mvnw -B -ntp test
+
+  frontend:
+    name: Front-end
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    env:
+      NG_CLI_ANALYTICS: 'false'
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Installer Node 24
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: 1. Installer les dépendances
+        run: npm ci
+
+      - name: 2. Vérifier le format
+        run: npm run format:check
+
+      - name: 3. Construire l'application
+        run: npm run build
+
+      - name: 4. Lancer les tests
+        run: npm test -- --watch=false
