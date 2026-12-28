@@ -101,14 +101,18 @@ protected readonly subjects = httpResource<Subject[]>(() => '/api/v1/subjects');
 
 ### Envoyer des données
 
-Copier `submit()` dans `features/catalogue/catalogue-page.ts` : il affiche les erreurs de saisie, bloque le double envoi, et montre le refus du serveur sans perdre la saisie. `toApiFailure(error)` donne le message à afficher.
+Copier `submit()` dans `features/catalogue/catalogue-page.ts` : il affiche les erreurs de saisie, bloque le double envoi, et montre le refus du serveur sans perdre la saisie.
+
+- `readyToSend(form)` fait apparaître les erreurs de saisie et dit si l'envoi est possible.
+- `showRefusal(form, toApiFailure(error))` place chaque refus du serveur sous son champ, et donne le message à afficher en haut du formulaire.
+- **Donner aux champs du formulaire le même nom que dans la requête** (`title`, `skills.0.level`…) : c'est ainsi que le refus trouve sa place. Un refus sans champ correspondant s'affiche en haut.
 
 ### Composants communs
 
 | Besoin | À utiliser | Où |
 |---|---|---|
 | Champ avec libellé, aide et erreur | `<app-field>` et l'attribut `appFieldControl` sur le champ | `shared/field` |
-| Règles de saisie | `notBlank`, `httpsUrl`, `setServerError` | `shared/field/field-errors.ts` |
+| Règles de saisie | `notBlank`, `httpsUrl` | `shared/field/field-errors.ts` |
 | Statut d'un sujet, d'un projet, d'un livrable | `<app-status-badge>` | `shared/status-badge` |
 | Message d'information, de succès, d'erreur | `<app-message>` | `shared/message` |
 | Écran vide, sans résultat | `<app-screen-state>` | `shared/screen-state` |
