@@ -17,7 +17,7 @@
 | 002 | [Justifier la stack : framework, versions, base, build, tests](ADR-002-stack-technique.md) | Validée | BSF-44 |
 | 003 | Stratégie d'authentification | À rédiger | BSF-54 |
 | 004 | Adaptateur vers le Référentiel de compétences | À rédiger | — |
-| 006 | Hébergement — **échéance 31/01/2027** | À rédiger | BSF-55 |
+| 006 | [Hébergement](ADR-006-hebergement.md) | Validée | BSF-55 |
 
 > Tenir cet index à jour à chaque ADR ajouté. Un dossier d'ADR sans index devient illisible au bout de six décisions.
 
