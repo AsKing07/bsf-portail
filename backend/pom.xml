@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
   Back-end du Portail B-School Factory. Stack : ADR-002 (D-050) — Spring Boot 4.1.x, Java 25, PostgreSQL 18, Maven.
-  BSF-53 : premier code du back-end. Il ne fait encore qu'une chose : appliquer les migrations Flyway de la base.
 -->
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -22,6 +21,8 @@
 
   <properties>
     <java.version>25</java.version>
+    <spotless.version>3.12.0</spotless.version>
+    <palantir-java-format.version>2.103.0</palantir-java-format.version>
   </properties>
 
   <dependencies>
@@ -90,6 +91,31 @@
       <plugin>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-maven-plugin</artifactId>
+      </plugin>
+      <!-- Lint (BSF-101) : tout avertissement du compilateur fait échouer le build.
+           Écartés : « processing » (annotations sans processeur) et « serial » (aucun objet n'est sérialisé). -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <configuration>
+          <compilerArgs combine.children="append">
+            <arg>-Xlint:all,-processing,-serial</arg>
+            <arg>-Werror</arg>
+          </compilerArgs>
+        </configuration>
+      </plugin>
+      <!-- Format (BSF-101) : « mvnw spotless:apply » met en forme, « mvnw spotless:check » vérifie (CI). -->
+      <plugin>
+        <groupId>com.diffplug.spotless</groupId>
+        <artifactId>spotless-maven-plugin</artifactId>
+        <version>${spotless.version}</version>
+        <configuration>
+          <java>
+            <palantirJavaFormat>
+              <version>${palantir-java-format.version}</version>
+            </palantirJavaFormat>
+          </java>
+        </configuration>
       </plugin>
     </plugins>
   </build>

@@ -1,5 +1,7 @@
 # bsf-portail
 
+[![CI](https://github.com/AsKing07/bsf-portail/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/AsKing07/bsf-portail/actions/workflows/ci.yml)
+
 Le Portail B-School Factory suit les projets pédagogiques, du dépôt d'une idée jusqu'à son bilan :
 
 Déposer → Préqualifier → Orienter → Cadrer → Réaliser → Démontrer → Évaluer → Capitaliser.
@@ -54,6 +56,18 @@ npm start
 Hugo (M2I) et Karim (MAALSI) n'ont pas de projet en cours : on peut les affecter.
 
 Ces données se créent une seule fois, dans une base sans aucun sujet. Pour repartir de zéro, **en effaçant la base** : `docker compose down -v`, puis `docker compose up -d --wait`.
+
+## Avant d'ouvrir une pull request
+
+Lancer les commandes de la partie modifiée. La CI refait ces contrôles, et la fusion attend qu'ils passent.
+
+| Dans `backend/`, Docker allumé | Dans `frontend/` |
+|---|---|
+| `./mvnw spotless:apply` | `npm run format` |
+| `./mvnw clean test` | `npm run build` |
+| | `npm test -- --watch=false` |
+
+La première ligne met le code en forme toute seule. Côté back-end, un avertissement du compilateur est une erreur.
 
 ## Aller plus loin
 

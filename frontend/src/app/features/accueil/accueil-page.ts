@@ -11,5 +11,7 @@ import { roleLabel } from '@core/auth/roles';
 export class AccueilPage {
   private readonly auth = inject(AuthService);
   protected readonly user = this.auth.user;
-  protected readonly roleLabels = computed(() => (this.user()?.roles ?? []).map(roleLabel).join(', '));
+  protected readonly roleLabels = computed(() =>
+    (this.user()?.roles ?? []).map(roleLabel).join(', '),
+  );
 }

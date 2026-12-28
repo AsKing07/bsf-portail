@@ -5,11 +5,18 @@ import { CallbackPage } from './callback-page';
 
 describe('CallbackPage', () => {
   function setup(loggedIn: boolean) {
-    const auth = { isLoggedIn: vi.fn(() => loggedIn), returnUrl: vi.fn(() => '/projets'), login: vi.fn() };
+    const auth = {
+      isLoggedIn: vi.fn(() => loggedIn),
+      returnUrl: vi.fn(() => '/projets'),
+      login: vi.fn(),
+    };
     const router = { navigateByUrl: vi.fn().mockResolvedValue(true) };
     TestBed.configureTestingModule({
       imports: [CallbackPage],
-      providers: [{ provide: AuthService, useValue: auth }, { provide: Router, useValue: router }],
+      providers: [
+        { provide: AuthService, useValue: auth },
+        { provide: Router, useValue: router },
+      ],
     });
     const fixture = TestBed.createComponent(CallbackPage);
     fixture.detectChanges();

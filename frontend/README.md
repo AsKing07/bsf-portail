@@ -124,7 +124,7 @@ Un composant manque ? S'il ne sert qu'à un écran, il va dans le dossier de cet
 
 ```bash
 npm test                  # tests unitaires (Vitest)
-npx prettier --write src  # mise en forme, avant chaque commit
+npm run format            # mise en forme, avant chaque commit
 npx playwright install chromium   # une fois
 BSF_DEV_PASSWORD=... npm run e2e  # tests de bout en bout (Playwright) — bsf-auth doit tourner
 ```
