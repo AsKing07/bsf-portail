@@ -57,6 +57,17 @@ Hugo (M2I) et Karim (MAALSI) n'ont pas de projet en cours : on peut les affecter
 
 Ces données se créent une seule fois, dans une base sans aucun sujet. Pour repartir de zéro, **en effaçant la base** : `docker compose down -v`, puis `docker compose up -d --wait`.
 
+## Problèmes fréquents
+
+| Ce que l'on voit | Solution |
+|---|---|
+| « Service de connexion indisponible » | `bsf-auth` n'est pas lancé. L'ouvrir sur `http://localhost:9000`, puis recharger |
+| Une erreur dans les écrans, connexion réussie | Le back-end du Portail n'est pas lancé |
+| `COMPILATION ERROR` juste après un `git pull` | L'éditeur a laissé des fichiers incomplets. Relancer avec `./mvnw clean spring-boot:run` |
+| `release version 25 not supported` | `JAVA_HOME` désigne un ancien JDK. `./mvnw -version` montre lequel |
+| PostgreSQL ne répond pas | Allumer Docker, puis `docker compose up -d --wait` |
+| PostgreSQL refuse un compte | Un mot de passe a changé dans `.env` après la création de la base. Tout remettre à zéro, **données effacées** : `docker compose down -v`, puis `docker compose up -d --wait` |
+
 ## Avant d'ouvrir une pull request
 
 Lancer les commandes de la partie modifiée. La CI refait ces contrôles, et la fusion attend qu'ils passent.
@@ -75,6 +86,7 @@ La première ligne met le code en forme toute seule. Côté back-end, un avertis
 |---|---|
 | Écrire une route, changer un statut | [backend/README.md](backend/README.md) |
 | Écrire un écran | [frontend/README.md](frontend/README.md) |
+| Comprendre l'organisation du front | [docs/front.md](docs/front.md) |
 | Comprendre la base, ajouter une migration | [docs/base-de-donnees.md](docs/base-de-donnees.md) |
 | Savoir pourquoi un choix a été fait | [docs/adr/](docs/adr) |
 | Nommer une branche, un commit | [CONTRIBUTING.md](CONTRIBUTING.md) |
